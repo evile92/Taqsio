@@ -1,264 +1,45 @@
-import React, { useState } from 'react';
-import { 
-  Smile, 
-  Meh, 
-  Flame, 
-  Glasses, 
-  Shirt,
-  Copy, 
-  Check, 
-  Dices,
-  Sparkles,
-  ArrowUp,
-  ArrowDown
-} from 'lucide-react';
+import React from 'react';
 import { TRANSLATIONS } from '../../constants/translations';
-import { convertTemp, convertTempDiff, getOutfitAdvice } from '../../utils/weatherHelpers';
+import { convertTemp, getWeatherLabel } from '../../utils/weatherHelpers';
+import { WeatherIcon } from './WeatherIcon';
 
-export const HeroWeather = React.memo(({
-  mood,
-  activeData,
-  personality,
-  onChangePersonality,
-  onShuffleRoast,
-  lang,
-  unit = 'metric',
-  isDarkMode,
-  onTapEffect,
-}) => {
-  const [copied, setCopied] = useState(false);
+export const HeroWeather = ({ current, lang, unit }) => {
+  if (!current) return null;
+
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-  const isRoast = personality === 'roast';
-  const Icon = mood.icon;
-
-  const personalities = [
-    { id: 'calm', label: t.personalities?.calm || 'Calm', icon: Smile },
-    { id: 'sarcastic', label: t.personalities?.sarcastic || 'Sarcastic', icon: Meh },
-    { id: 'roast', label: t.personalities?.roast || 'Roast', icon: Flame },
-  ];
-
-  const handleCopyExcuse = () => {
-    const text = mood.excuse || 'Technical issues, cannot leave today.';
-    navigator.clipboard.writeText(text).catch(() => {});
-    setCopied(true);
-    if (onTapEffect) onTapEffect();
-    setTimeout(() => setCopied(false), 2200);
-  };
-
-  // Memory comparison text builder
-  const getMemoryText = () => {
-    if (!activeData || activeData.tempDiffFromYesterday === undefined || !activeData.isToday) {
-      return null;
-    }
-    const diff = Math.round(convertTempDiff(activeData.tempDiffFromYesterday, unit));
-    const m = t.memory;
-    if (!m) return null;
-
-    if (Math.abs(diff) < 2) {
-      return isRoast ? m.roast_same : m.same;
-    }
-    if (diff > 0) {
-      const template = isRoast ? m.roast_warmer : m.warmer;
-      return template.replace('{diff}', String(diff));
-    }
-    const template = isRoast ? m.roast_colder : m.colder;
-    return template.replace('{diff}', String(Math.abs(diff)));
-  };
-
-  const memoryMessage = getMemoryText();
-  const outfitAdvice = getOutfitAdvice(activeData, mood.type, lang, personality);
-  const tempUnitLabel = unit === 'imperial' ? '°F' : '°C';
+  const temp = Math.round(convertTemp(current.temp, unit));
+  const feelsLike = Math.round(convertTemp(current.feelsLike, unit));
+  const high = Math.round(convertTemp(current.tempMax, unit));
+  const low = Math.round(convertTemp(current.tempMin, unit));
+  const conditionLabel = getWeatherLabel(current.code, lang);
 
   return (
-    <div className="relative z-10 w-full flex flex-col items-center pt-2 pb-4">
-      {/* Personality Pill Switcher */}
-      <div 
-        className={`
-          flex items-center p-1 rounded-full border mb-5 max-w-xs w-full transition-colors duration-200
-          ${isRoast 
-            ? 'bg-red-950/80 border-red-800/50 shadow-lg shadow-red-950/30' 
-            : isDarkMode 
-              ? 'bg-slate-900/85 border-slate-700/60 shadow-lg shadow-black/20' 
-              : 'bg-white/90 border-slate-200/80 shadow-sm'
-          }
-        `}
-      >
-        {personalities.map((p) => {
-          const isActive = personality === p.id;
-          const PIcon = p.icon;
-          return (
-            <button
-              key={p.id}
-              onClick={() => onChangePersonality(p.id)}
-              className={`
-                flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-extrabold transition-colors duration-200
-                ${isActive
-                  ? (p.id === 'roast'
-                      ? 'bg-red-600 text-white shadow-md shadow-red-600/40'
-                      : 'bg-slate-800 text-white shadow-sm'
-                    )
-                  : (isDarkMode ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900')
-                }
-              `}
-            >
-              <PIcon size={14} />
-              <span>{p.label}</span>
-            </button>
-          );
-        })}
-      </div>
+    <section className="relative z-10 w-full pt-3 pb-14">
+      <p className="text-sm font-medium opacity-90 mb-1">{t.now}</p>
 
-      {/* Main Weather Orb & Condition Label */}
-      <div className="relative mb-3 flex flex-col items-center">
-        <div 
-          className={`
-            w-24 h-24 sm:w-28 sm:h-28 rounded-3xl flex items-center justify-center bg-gradient-to-br ${mood.gradient} 
-            ${mood.glow} relative overflow-hidden transition-colors duration-300 shadow-xl
-          `}
-        >
-          <Icon className="w-12 h-12 sm:w-14 sm:h-14 text-white drop-shadow-lg relative z-10" />
-          {isRoast && (
-            <div className="absolute inset-0 bg-red-600/25"></div>
-          )}
-        </div>
-
-        {/* Condition Badge */}
-        <div 
-          className={`
-            relative z-10 mt-2.5 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider border shadow-md transition-colors
-            ${isRoast 
-              ? 'bg-red-600 text-white border-red-500' 
-              : isDarkMode 
-                ? 'bg-slate-800 text-slate-100 border-slate-700' 
-                : 'bg-white text-slate-800 border-slate-200'
-            }
-          `}
-        >
-          {mood.label}
-        </div>
-      </div>
-
-      {/* Main Temperature Display */}
-      <div className="flex flex-col items-center mt-1">
-        <div dir="ltr" className="flex items-start justify-center">
-          <span 
-            className={`
-              text-6xl sm:text-7xl font-black tracking-tighter leading-none tabular-nums
-              ${isRoast 
-                ? 'text-white drop-shadow-[0_0_25px_rgba(239,68,68,0.6)]' 
-                : isDarkMode 
-                  ? 'text-white' 
-                  : 'text-slate-800'
-              }
-            `}
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span
+            dir="ltr"
+            className="text-[68px] leading-none font-light tracking-tight tabular-nums"
           >
-            {Math.round(convertTemp(activeData.temp, unit))}
+            {temp}°
           </span>
-          <span className={`text-2xl sm:text-3xl font-semibold mt-1 ${isRoast ? 'text-red-400' : mood.text}`}>
-            {tempUnitLabel}
-          </span>
+          <WeatherIcon code={current.code} isDay={current.isDay} size={56} />
         </div>
 
-        {/* High / Low Range & Feels Like */}
-        <div className={`flex items-center gap-3 mt-2 text-xs font-extrabold ${isRoast ? 'text-red-200' : isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>
-          <div className="flex items-center gap-0.5">
-            <ArrowUp size={13} className="text-rose-500 font-black" />
-            <span>{Math.round(convertTemp(activeData.tempMax, unit))}°</span>
-          </div>
-          <div className="flex items-center gap-0.5">
-            <ArrowDown size={13} className="text-sky-400 font-black" />
-            <span>{Math.round(convertTemp(activeData.tempMin, unit))}°</span>
-          </div>
-          <span className="opacity-40">•</span>
-          <span className="font-semibold">{t.feelsLike}: {Math.round(convertTemp(activeData.feelsLike, unit))}°</span>
-        </div>
-
-        {/* Memory comparison line */}
-        {memoryMessage && (
-          <p className={`mt-2 text-xs font-semibold text-center px-4 max-w-sm ${isRoast ? 'text-red-300' : (isDarkMode ? 'text-slate-300' : 'text-slate-600')}`}>
-            {memoryMessage}
+        <div className="text-end">
+          <p className="text-base font-medium leading-snug">{conditionLabel}</p>
+          <p className="text-sm opacity-80 mt-0.5 tabular-nums">
+            {t.feelsLike}{' '}
+            <bdi dir="ltr">{feelsLike}°</bdi>
           </p>
-        )}
+        </div>
       </div>
 
-      {/* Quote & Sarcasm Card */}
-      <div className="w-full max-w-md px-2 mt-4 flex flex-col items-center gap-3">
-        <div 
-          className={`
-            w-full p-4 rounded-3xl border transition-colors duration-200 relative text-center
-            ${isRoast
-              ? 'bg-red-950/75 border-red-900/50 shadow-lg shadow-red-950/20'
-              : isDarkMode
-                ? 'bg-slate-900/85 border-slate-800 shadow-md'
-                : 'bg-white/90 border-slate-200/80 shadow-sm'
-            }
-          `}
-        >
-          <p 
-            className={`
-              text-base font-bold leading-relaxed
-              ${isRoast ? 'text-red-100' : isDarkMode ? 'text-slate-100' : 'text-slate-800'}
-            `}
-          >
-            "{mood.quote}"
-          </p>
-
-          {/* Advice Tag */}
-          <div className={`mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold ${isRoast ? 'text-red-300' : isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
-            <Glasses size={14} className={isRoast ? 'text-red-400' : mood.text} />
-            <span>{mood.advice}</span>
-          </div>
-
-          {/* Persona-matched Outfit Check */}
-          {outfitAdvice && (
-            <div className={`mt-2.5 pt-2.5 border-t flex items-center justify-center gap-1.5 text-xs font-semibold ${isRoast ? 'border-red-900/40 text-red-200' : isDarkMode ? 'border-slate-800 text-slate-300' : 'border-slate-200/80 text-slate-700'}`}>
-              <Shirt size={14} className={`flex-shrink-0 ${isRoast ? 'text-red-400' : mood.text}`} />
-              <span>{outfitAdvice}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Action Buttons: Shuffle Roast & Copy Excuse */}
-        <div className="flex items-center gap-2">
-          {/* Shuffle Roast */}
-          <button
-            onClick={onShuffleRoast}
-            aria-label="Shuffle Roast"
-            className={`
-              flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold transition-transform active:scale-95
-              ${isRoast 
-                ? 'bg-red-900/70 hover:bg-red-800/80 text-red-100 border border-red-800/50' 
-                : isDarkMode 
-                  ? 'bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700' 
-                  : 'bg-white/90 hover:bg-white text-slate-700 border border-slate-200 shadow-sm'
-              }
-            `}
-          >
-            <Dices size={15} />
-            <span>{t.shuffleRoast}</span>
-          </button>
-
-          {/* Copy Excuse */}
-          <button
-            onClick={handleCopyExcuse}
-            aria-label="Copy Absence Excuse"
-            className={`
-              flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-extrabold uppercase tracking-wide transition-transform active:scale-95
-              ${copied
-                ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
-                : isRoast
-                  ? 'bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/30'
-                  : isDarkMode
-                    ? 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
-                    : 'bg-slate-800 hover:bg-slate-900 text-white shadow-md'
-              }
-            `}
-          >
-            {copied ? <Check size={15} /> : <Copy size={15} />}
-            <span>{copied ? t.excuseCopied : t.excuseBtn}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+      <p className="text-xs font-medium opacity-85 mt-3 tabular-nums">
+        {t.high}: <bdi dir="ltr">{high}°</bdi> • {t.low}: <bdi dir="ltr">{low}°</bdi>
+      </p>
+    </section>
   );
-});
+};

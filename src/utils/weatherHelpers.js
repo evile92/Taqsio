@@ -1,364 +1,236 @@
-import { 
-  Sun, 
-  Cloud, 
-  CloudFog, 
-  CloudRain, 
-  Snowflake, 
-  CloudLightning,
-  CloudSun,
-  CloudDrizzle
-} from 'lucide-react';
 import { TRANSLATIONS } from '../constants/translations';
 
-// Map WMO code to weather mood type
-export const getMoodTypeFromCode = (code) => {
-  if (code === 0) return 'sunny';
-  if ([1, 2, 3].includes(code)) return 'cloudy';
-  if ([45, 48].includes(code)) return 'foggy';
-  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return 'rainy';
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return 'snowy';
-  if ([95, 96, 99].includes(code)) return 'stormy';
-  return 'unknown';
+export const getWeatherType = (code) => {
+  if (code === 0) return 'clear';
+  if (code === 1 || code === 2) return 'partly-cloudy';
+  if (code === 3) return 'cloudy';
+  if (code === 45 || code === 48) return 'fog';
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return 'rain';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return 'snow';
+  if ([95, 96, 99].includes(code)) return 'storm';
+  return 'cloudy';
 };
 
-// Map WMO code to icon component
-export const getWeatherIcon = (code) => {
-  if (code === 0) return Sun;
-  if (code === 1 || code === 2) return CloudSun;
-  if (code === 3) return Cloud;
-  if ([45, 48].includes(code)) return CloudFog;
-  if ([51, 53, 55, 56, 57].includes(code)) return CloudDrizzle;
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return CloudRain;
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return Snowflake;
-  if ([95, 96, 99].includes(code)) return CloudLightning;
-  return Cloud;
+export const getWeatherLabel = (code, lang = 'en') => {
+  const c = TRANSLATIONS[lang]?.conditions || TRANSLATIONS.en.conditions;
+  if (code === 0) return c.clear;
+  if (code === 1 || code === 2) return c.partlyCloudy;
+  if (code === 3) return c.cloudy;
+  if (code === 45 || code === 48) return c.fog;
+  if ([51, 53, 55, 56, 57].includes(code)) return c.drizzle;
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return c.rain;
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return c.snow;
+  if ([95, 96, 99].includes(code)) return c.thunderstorm;
+  return c.cloudy;
 };
 
-// Theme colors based on weather mood, dark mode, and roast mode
-export const getThemeColors = (type, isDarkMode, isRoastMode) => {
-  if (isRoastMode) {
-    return {
-      bg: 'bg-gradient-to-b from-[#180404] via-[#0d0202] to-[#050000]',
-      cardBg: 'bg-red-950/30 border-red-800/40 text-red-100',
-      text: 'text-red-500',
-      accent: 'bg-red-600',
-      gradient: 'from-orange-600 via-red-600 to-rose-700',
-      glow: 'shadow-[0_0_50px_-10px_rgba(239,68,68,0.4)]',
-      border: 'border-red-900/50',
-    };
-  }
-
-  if (isDarkMode) {
-    switch (type) {
-      case 'sunny':
+export const getSkyTheme = (weatherType, isDay = true) => {
+  if (!isDay) {
+    switch (weatherType) {
+      case 'clear':
         return {
-          bg: 'bg-gradient-to-b from-slate-900 via-amber-950/20 to-slate-950',
-          cardBg: 'bg-slate-900/60 border-amber-500/20 text-slate-100',
-          text: 'text-amber-400',
-          accent: 'bg-amber-500',
-          gradient: 'from-amber-500 via-orange-500 to-yellow-600',
-          glow: 'shadow-[0_0_40px_-10px_rgba(245,158,11,0.25)]',
-          border: 'border-amber-500/20',
+          pageBg: 'linear-gradient(180deg, #062033 0%, #0a314c 34%, #072a42 100%)',
+          themeColor: '#062033',
+          cardBg: 'rgba(4, 21, 35, 0.58)',
+          pillBg: 'rgba(9, 44, 69, 0.80)',
+          border: 'rgba(148, 197, 235, 0.12)',
+          textPrimary: '#f8fafc',
+          textSecondary: 'rgba(226, 232, 240, 0.74)',
+          accent: '#93c5fd',
+          isNight: true,
         };
+      case 'rain':
+      case 'storm':
+        return {
+          pageBg: 'linear-gradient(180deg, #0a1524 0%, #132338 42%, #0b1626 100%)',
+          themeColor: '#0a1524',
+          cardBg: 'rgba(6, 14, 25, 0.62)',
+          pillBg: 'rgba(15, 31, 52, 0.80)',
+          border: 'rgba(96, 165, 250, 0.14)',
+          textPrimary: '#f8fafc',
+          textSecondary: 'rgba(226, 232, 240, 0.74)',
+          accent: '#60a5fa',
+          isNight: true,
+        };
+      case 'snow':
+        return {
+          pageBg: 'linear-gradient(180deg, #0e2236 0%, #18344f 42%, #0f2439 100%)',
+          themeColor: '#0e2236',
+          cardBg: 'rgba(7, 20, 34, 0.58)',
+          pillBg: 'rgba(18, 43, 68, 0.78)',
+          border: 'rgba(186, 230, 253, 0.14)',
+          textPrimary: '#f8fafc',
+          textSecondary: 'rgba(226, 232, 240, 0.76)',
+          accent: '#bae6fd',
+          isNight: true,
+        };
+      case 'partly-cloudy':
       case 'cloudy':
-        return {
-          bg: 'bg-gradient-to-b from-slate-900 via-slate-850 to-slate-950',
-          cardBg: 'bg-slate-900/60 border-slate-700/40 text-slate-100',
-          text: 'text-slate-300',
-          accent: 'bg-slate-600',
-          gradient: 'from-slate-500 via-slate-600 to-slate-800',
-          glow: 'shadow-[0_0_40px_-10px_rgba(148,163,184,0.15)]',
-          border: 'border-slate-700/50',
-        };
-      case 'foggy':
-        return {
-          bg: 'bg-gradient-to-b from-slate-900 via-zinc-900 to-slate-950',
-          cardBg: 'bg-slate-900/60 border-zinc-700/40 text-slate-100',
-          text: 'text-zinc-300',
-          accent: 'bg-zinc-600',
-          gradient: 'from-zinc-400 via-slate-500 to-zinc-700',
-          glow: 'shadow-[0_0_40px_-10px_rgba(212,212,216,0.15)]',
-          border: 'border-zinc-700/50',
-        };
-      case 'rainy':
-        return {
-          bg: 'bg-gradient-to-b from-slate-900 via-blue-950/40 to-slate-950',
-          cardBg: 'bg-slate-900/60 border-blue-800/30 text-slate-100',
-          text: 'text-blue-400',
-          accent: 'bg-blue-600',
-          gradient: 'from-blue-500 via-indigo-600 to-sky-700',
-          glow: 'shadow-[0_0_40px_-10px_rgba(59,130,246,0.25)]',
-          border: 'border-blue-800/40',
-        };
-      case 'snowy':
-        return {
-          bg: 'bg-gradient-to-b from-slate-900 via-cyan-950/30 to-slate-950',
-          cardBg: 'bg-slate-900/60 border-cyan-800/30 text-slate-100',
-          text: 'text-cyan-300',
-          accent: 'bg-cyan-500',
-          gradient: 'from-cyan-400 via-sky-500 to-blue-600',
-          glow: 'shadow-[0_0_40px_-10px_rgba(6,182,212,0.25)]',
-          border: 'border-cyan-800/40',
-        };
-      case 'stormy':
-        return {
-          bg: 'bg-gradient-to-b from-slate-950 via-purple-950/40 to-black',
-          cardBg: 'bg-slate-900/70 border-purple-800/40 text-slate-100',
-          text: 'text-purple-400',
-          accent: 'bg-purple-600',
-          gradient: 'from-purple-600 via-indigo-700 to-slate-900',
-          glow: 'shadow-[0_0_50px_-10px_rgba(168,85,247,0.3)]',
-          border: 'border-purple-800/50',
-        };
+      case 'fog':
       default:
         return {
-          bg: 'bg-gradient-to-b from-slate-900 via-slate-850 to-slate-950',
-          cardBg: 'bg-slate-900/60 border-slate-700/40 text-slate-100',
-          text: 'text-slate-400',
-          accent: 'bg-slate-700',
-          gradient: 'from-slate-600 to-slate-800',
-          glow: 'shadow-none',
-          border: 'border-slate-700/50',
-        };
-    }
-  } else {
-    // Light Mode
-    switch (type) {
-      case 'sunny':
-        return {
-          bg: 'bg-gradient-to-b from-amber-100/80 via-orange-50 to-amber-100/50',
-          cardBg: 'bg-white/70 border-amber-200/80 text-amber-950',
-          text: 'text-amber-600',
-          accent: 'bg-amber-500',
-          gradient: 'from-amber-400 via-orange-400 to-yellow-500',
-          glow: 'shadow-[0_10px_30px_-5px_rgba(245,158,11,0.25)]',
-          border: 'border-amber-200/60',
-        };
-      case 'cloudy':
-        return {
-          bg: 'bg-gradient-to-b from-slate-100 via-slate-50 to-gray-200/60',
-          cardBg: 'bg-white/75 border-slate-200 text-slate-800',
-          text: 'text-slate-600',
-          accent: 'bg-slate-500',
-          gradient: 'from-slate-300 via-slate-400 to-slate-500',
-          glow: 'shadow-[0_10px_30px_-5px_rgba(148,163,184,0.2)]',
-          border: 'border-slate-200/80',
-        };
-      case 'foggy':
-        return {
-          bg: 'bg-gradient-to-b from-zinc-100 via-gray-100 to-slate-200',
-          cardBg: 'bg-white/80 border-zinc-200 text-zinc-900',
-          text: 'text-zinc-600',
-          accent: 'bg-zinc-500',
-          gradient: 'from-zinc-300 via-gray-400 to-zinc-500',
-          glow: 'shadow-[0_10px_30px_-5px_rgba(161,161,170,0.2)]',
-          border: 'border-zinc-200/80',
-        };
-      case 'rainy':
-        return {
-          bg: 'bg-gradient-to-b from-blue-100/80 via-sky-50 to-indigo-100/60',
-          cardBg: 'bg-white/75 border-blue-200 text-blue-950',
-          text: 'text-blue-600',
-          accent: 'bg-blue-500',
-          gradient: 'from-sky-400 via-blue-500 to-indigo-600',
-          glow: 'shadow-[0_10px_30px_-5px_rgba(59,130,246,0.25)]',
-          border: 'border-blue-200/80',
-        };
-      case 'snowy':
-        return {
-          bg: 'bg-gradient-to-b from-cyan-100/80 via-sky-50 to-blue-100/60',
-          cardBg: 'bg-white/80 border-cyan-200 text-cyan-950',
-          text: 'text-cyan-700',
-          accent: 'bg-cyan-500',
-          gradient: 'from-cyan-300 via-sky-400 to-blue-500',
-          glow: 'shadow-[0_10px_30px_-5px_rgba(6,182,212,0.2)]',
-          border: 'border-cyan-200/80',
-        };
-      case 'stormy':
-        return {
-          bg: 'bg-gradient-to-b from-purple-100 via-slate-100 to-purple-200/60',
-          cardBg: 'bg-white/80 border-purple-200 text-purple-950',
-          text: 'text-purple-700',
-          accent: 'bg-purple-600',
-          gradient: 'from-purple-500 via-indigo-600 to-slate-800',
-          glow: 'shadow-[0_10px_30px_-5px_rgba(147,51,234,0.25)]',
-          border: 'border-purple-200/80',
-        };
-      default:
-        return {
-          bg: 'bg-gradient-to-b from-gray-100 to-slate-200',
-          cardBg: 'bg-white/80 border-gray-200 text-gray-800',
-          text: 'text-gray-600',
-          accent: 'bg-gray-500',
-          gradient: 'from-gray-300 to-gray-500',
-          glow: 'shadow-none',
-          border: 'border-gray-200',
+          pageBg: 'linear-gradient(180deg, #101e30 0%, #182b42 42%, #0f1d2e 100%)',
+          themeColor: '#101e30',
+          cardBg: 'rgba(8, 19, 32, 0.58)',
+          pillBg: 'rgba(20, 38, 60, 0.78)',
+          border: 'rgba(148, 163, 184, 0.14)',
+          textPrimary: '#f8fafc',
+          textSecondary: 'rgba(226, 232, 240, 0.74)',
+          accent: '#cbd5e1',
+          isNight: true,
         };
     }
   }
+
+  switch (weatherType) {
+    case 'clear':
+      return {
+        pageBg: 'linear-gradient(180deg, #1b74d8 0%, #2987e6 34%, #1d66bf 100%)',
+        themeColor: '#1b74d8',
+        cardBg: 'rgba(8, 43, 89, 0.34)',
+        pillBg: 'rgba(10, 52, 108, 0.45)',
+        border: 'rgba(255, 255, 255, 0.16)',
+        textPrimary: '#ffffff',
+        textSecondary: 'rgba(241, 245, 249, 0.84)',
+        accent: '#fde047',
+        isNight: false,
+      };
+    case 'partly-cloudy':
+      return {
+        pageBg: 'linear-gradient(180deg, #266db2 0%, #3880c2 36%, #245e99 100%)',
+        themeColor: '#266db2',
+        cardBg: 'rgba(10, 36, 68, 0.36)',
+        pillBg: 'rgba(14, 48, 88, 0.48)',
+        border: 'rgba(255, 255, 255, 0.15)',
+        textPrimary: '#ffffff',
+        textSecondary: 'rgba(241, 245, 249, 0.82)',
+        accent: '#fde047',
+        isNight: false,
+      };
+    case 'rain':
+    case 'storm':
+      return {
+        pageBg: 'linear-gradient(180deg, #2a3e54 0%, #395069 38%, #223346 100%)',
+        themeColor: '#2a3e54',
+        cardBg: 'rgba(12, 23, 36, 0.48)',
+        pillBg: 'rgba(16, 30, 46, 0.60)',
+        border: 'rgba(147, 197, 253, 0.16)',
+        textPrimary: '#f8fafc',
+        textSecondary: 'rgba(226, 232, 240, 0.80)',
+        accent: '#93c5fd',
+        isNight: false,
+      };
+    case 'snow':
+      return {
+        pageBg: 'linear-gradient(180deg, #3c6b94 0%, #5182ab 38%, #335c80 100%)',
+        themeColor: '#3c6b94',
+        cardBg: 'rgba(12, 34, 56, 0.40)',
+        pillBg: 'rgba(18, 46, 74, 0.52)',
+        border: 'rgba(224, 242, 254, 0.18)',
+        textPrimary: '#ffffff',
+        textSecondary: 'rgba(240, 249, 255, 0.82)',
+        accent: '#e0f2fe',
+        isNight: false,
+      };
+    case 'cloudy':
+    case 'fog':
+    default:
+      return {
+        pageBg: 'linear-gradient(180deg, #455b73 0%, #576f87 38%, #3c5066 100%)',
+        themeColor: '#455b73',
+        cardBg: 'rgba(16, 28, 42, 0.40)',
+        pillBg: 'rgba(20, 35, 52, 0.52)',
+        border: 'rgba(255, 255, 255, 0.14)',
+        textPrimary: '#f8fafc',
+        textSecondary: 'rgba(226, 232, 240, 0.80)',
+        accent: '#e2e8f0',
+        isNight: false,
+      };
+  }
 };
 
-// Convert wind degrees (0-360) to compass direction label
-export const degreesToCompass = (degrees, lang = 'en') => {
-  if (degrees === null || degrees === undefined || degrees === '-') return '-';
-  
-  const dirsEn = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  const dirsAr = ['شمال', 'ش.شرقي', 'شرق', 'ج.شرقي', 'جنوب', 'ج.غربي', 'غرب', 'ش.غربي'];
-
-  const index = Math.round(degrees / 45) % 8;
-  return lang === 'ar' ? dirsAr[index] : dirsEn[index];
-};
-
-// UV Index level categorization
-export const getUVLevel = (uvIndex, lang = 'en') => {
-  const t = TRANSLATIONS[lang]?.uvLevels || TRANSLATIONS.en.uvLevels;
-  if (uvIndex === null || uvIndex === undefined || uvIndex === '-') return { label: '-', color: 'text-slate-400' };
-  
-  const val = Number(uvIndex);
-  if (val <= 2) return { label: t.low, color: 'text-emerald-500' };
-  if (val <= 5) return { label: t.moderate, color: 'text-yellow-500' };
-  if (val <= 7) return { label: t.high, color: 'text-orange-500' };
-  if (val <= 10) return { label: t.veryHigh, color: 'text-rose-500' };
-  return { label: t.extreme, color: 'text-purple-500' };
-};
-
-// Full weather mood bundle resolver
-export const getWeatherMood = (code, lang = 'en', isDarkMode = false, personality = 'sarcastic', quoteSeed = 0) => {
-  const t = TRANSLATIONS[lang]?.moods || TRANSLATIONS.en.moods;
-  const moodType = getMoodTypeFromCode(code);
-  const moodData = t[moodType] || t.unknown;
-  const icon = getWeatherIcon(code);
-  const colors = getThemeColors(moodType, isDarkMode, personality === 'roast');
-
-  const pKey = ['calm', 'sarcastic', 'roast'].includes(personality) ? personality : 'sarcastic';
-  const personalityContent = moodData[pKey] || moodData.sarcastic;
-
-  const quotesList = Array.isArray(personalityContent.quotes) ? personalityContent.quotes : [personalityContent.quote || ''];
-  const excusesList = Array.isArray(personalityContent.excuses) ? personalityContent.excuses : [personalityContent.excuse || ''];
-
-  const selectedQuote = quotesList[Math.abs(quoteSeed) % quotesList.length] || quotesList[0];
-  const selectedExcuse = excusesList[Math.abs(quoteSeed) % excusesList.length] || excusesList[0];
-
-  return {
-    type: moodType,
-    code,
-    icon,
-    label: moodData.label,
-    quote: selectedQuote,
-    advice: personalityContent.advice,
-    excuse: selectedExcuse,
-    ...colors,
-  };
-};
-
-// Date formatter for daily cards
-export const formatDate = (isoDate, lang = 'en') => {
-  if (!isoDate) return '';
-  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-  const d = new Date(isoDate);
-  const today = new Date();
-  
-  const dSet = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const tSet = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  
-  const diffTime = dSet - tSet;
-  const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
-
-  if (diffDays === 0) return t.today;
-  if (diffDays === 1) return t.tomorrow;
-  if (diffDays === -1) return t.yesterday;
-  if (diffDays === -2) return t.daysAgo;
-  
-  const locale = lang === 'en' ? 'en-US' : 'ar-MA';
-  return d.toLocaleDateString(locale, { weekday: 'short', month: 'numeric', day: 'numeric' });
-};
-
-/**
- * Convert Celsius temperature to target display unit ('metric' | 'imperial').
- */
 export const convertTemp = (celsius, unit = 'metric') => {
   if (celsius === null || celsius === undefined || Number.isNaN(Number(celsius))) return 0;
   return unit === 'imperial' ? (Number(celsius) * 9) / 5 + 32 : Number(celsius);
 };
 
-/**
- * Convert a Celsius temperature delta to target display unit.
- */
-export const convertTempDiff = (celsiusDiff, unit = 'metric') => {
-  if (celsiusDiff === null || celsiusDiff === undefined || Number.isNaN(Number(celsiusDiff))) return 0;
-  return unit === 'imperial' ? (Number(celsiusDiff) * 9) / 5 : Number(celsiusDiff);
-};
-
-/**
- * Convert wind speed from km/h to km/h or mph.
- */
 export const convertWindSpeed = (kmh, unit = 'metric') => {
   if (kmh === null || kmh === undefined || Number.isNaN(Number(kmh))) return 0;
   return unit === 'imperial' ? Number(kmh) * 0.621371 : Number(kmh);
 };
 
-/**
- * Format visibility distance from meters to km or miles.
- */
-export const formatVisibility = (meters, unit = 'metric') => {
-  if (meters === null || meters === undefined || Number.isNaN(Number(meters))) {
-    return { value: '-', unit: '' };
+export const degreesToCompass = (degrees, lang = 'en', short = false) => {
+  if (degrees === null || degrees === undefined || Number.isNaN(Number(degrees))) return '-';
+  const w = TRANSLATIONS[lang]?.windStrength || TRANSLATIONS.en.windStrength;
+  const dirs = short ? w.compassShort : w.compass;
+  const normalized = ((Number(degrees) % 360) + 360) % 360;
+  const index = Math.round(normalized / 45) % 8;
+  return dirs[index];
+};
+
+export const getWindStrengthLabel = (kmh, lang = 'en') => {
+  const w = TRANSLATIONS[lang]?.windStrength || TRANSLATIONS.en.windStrength;
+  const val = Number(kmh) || 0;
+  if (val < 5) return w.calm;
+  if (val < 20) return w.light;
+  if (val < 40) return w.moderate;
+  return w.strong;
+};
+
+export const getUVLevel = (uvIndex, lang = 'en') => {
+  const t = TRANSLATIONS[lang]?.uvLevels || TRANSLATIONS.en.uvLevels;
+  if (uvIndex === null || uvIndex === undefined || Number.isNaN(Number(uvIndex))) {
+    return { label: '-', color: '#94a3b8' };
   }
-  const dist = unit === 'imperial' ? Number(meters) / 1609.34 : Number(meters) / 1000;
-  return {
-    value: dist >= 10 ? String(Math.round(dist)) : dist.toFixed(1),
-    unit: unit === 'imperial' ? 'mi' : 'km',
-  };
+  const val = Number(uvIndex);
+  if (val <= 2) return { label: t.low, color: '#bbf7d0' };
+  if (val <= 5) return { label: t.moderate, color: '#fde047' };
+  if (val <= 7) return { label: t.high, color: '#fdba74' };
+  if (val <= 10) return { label: t.veryHigh, color: '#fda4af' };
+  return { label: t.extreme, color: '#d8b4fe' };
 };
 
-/**
- * Map European AQI index to localized label and semantic color class.
- */
-export const getAQILevel = (aqi, lang = 'en') => {
-  const t = TRANSLATIONS[lang]?.aqiLevels || TRANSLATIONS.en.aqiLevels;
-  if (aqi === null || aqi === undefined || Number.isNaN(Number(aqi))) {
-    return { label: '-', color: 'text-slate-400' };
-  }
-  const val = Number(aqi);
-  if (val <= 20) return { label: t.good, color: 'text-emerald-500' };
-  if (val <= 40) return { label: t.fair, color: 'text-teal-500' };
-  if (val <= 60) return { label: t.moderate, color: 'text-yellow-500' };
-  if (val <= 80) return { label: t.poor, color: 'text-orange-500' };
-  if (val <= 100) return { label: t.veryPoor, color: 'text-rose-500' };
-  return { label: t.extreme, color: 'text-purple-500' };
+export const formatDayRow = (isoDate, index, lang = 'en') => {
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
+  if (index === 0) return t.today;
+  if (!isoDate || typeof isoDate !== 'string') return '';
+
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate;
+
+  const utcDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0));
+  const locale = lang === 'ar' ? 'ar-u-nu-latn' : 'en-US';
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(utcDate);
 };
 
-/**
- * Map visibility meters to localized qualitative label.
- */
-export const getVisibilityLevel = (meters, lang = 'en') => {
-  const t = TRANSLATIONS[lang]?.visibilityLevels || TRANSLATIONS.en.visibilityLevels;
-  if (meters === null || meters === undefined || Number.isNaN(Number(meters))) return '-';
-  const val = Number(meters);
-  if (val >= 10000) return t.clear;
-  if (val >= 4000) return t.moderate;
-  return t.low;
+export const extractHHMM = (isoString) => {
+  if (!isoString || typeof isoString !== 'string') return '--:--';
+  const match = isoString.match(/T(\d{2}:\d{2})/);
+  if (match) return match[1];
+  const bareMatch = isoString.match(/^(\d{2}:\d{2})$/);
+  return bareMatch ? bareMatch[1] : '--:--';
 };
 
-/**
- * Resolve persona-matched outfit advice from canonical Celsius temperature and rain signals.
- */
-export const getOutfitAdvice = (activeData, moodType, lang = 'en', personality = 'sarcastic') => {
-  const outfitT = TRANSLATIONS[lang]?.outfit || TRANSLATIONS.en.outfit;
-  if (!activeData || !outfitT) return '';
+export const shiftHHMM = (hhmm, deltaMinutes) => {
+  if (!hhmm || typeof hhmm !== 'string' || !hhmm.includes(':')) return '--:--';
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return '--:--';
+  const total = (((h * 60 + m + deltaMinutes) % 1440) + 1440) % 1440;
+  const outH = String(Math.floor(total / 60)).padStart(2, '0');
+  const outM = String(total % 60).padStart(2, '0');
+  return `${outH}:${outM}`;
+};
 
-  const pKey = ['calm', 'sarcastic', 'roast'].includes(personality) ? personality : 'sarcastic';
-  const feels = Number(activeData.feelsLike ?? activeData.temp ?? 20);
-
-  let band = 'mild';
-  if (feels < 10) band = 'freezing';
-  else if (feels < 18) band = 'cool';
-  else if (feels > 26) band = 'hot';
-
-  const base = outfitT[band]?.[pKey] || outfitT[band]?.sarcastic || '';
-  const needsRainGear = moodType === 'rainy' || moodType === 'stormy' || Number(activeData.precipProb ?? 0) >= 40;
-  if (!needsRainGear) return base;
-
-  const rainAddon = outfitT.rainAddon?.[pKey] || outfitT.rainAddon?.sarcastic || '';
-  return rainAddon ? `${base} ${rainAddon}` : base;
+export const hhmmToMinutes = (hhmm) => {
+  if (!hhmm || typeof hhmm !== 'string' || !hhmm.includes(':')) return null;
+  const [h, m] = hhmm.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
 };

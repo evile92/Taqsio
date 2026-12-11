@@ -1,11 +1,11 @@
 {
-  "name": "Mizaji - Weather Shade",
-  "short_name": "Mizaji",
-  "description": "Your sarcastic weather companion & prayer hub",
+  "name": "Taqsio",
+  "short_name": "Taqsio",
+  "description": "Clean, lightweight weather forecast with dynamic day and night skies.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#070a13",
-  "theme_color": "#070a13",
+  "background_color": "#072a42",
+  "theme_color": "#072a42",
   "orientation": "portrait",
   "icons": [
     {

@@ -1,189 +1,50 @@
 import React from 'react';
-import { 
-  Globe, 
-  Flame, 
-  Search, 
-  MapPin, 
-  Share2, 
-  Map as MapIcon, 
-  Sun, 
-  Moon,
-  RefreshCw
-} from 'lucide-react';
+import { MapPin, Settings } from 'lucide-react';
+import { TRANSLATIONS } from '../../constants/translations';
 
-export const Header = React.memo(({
+export const Header = ({
   lang,
-  onToggleLang,
-  unit = 'metric',
-  onToggleUnit,
-  isDarkMode,
-  onToggleDarkMode,
-  personality,
-  onTriggerRoast,
   locationDisplayName,
-  isGpsActive,
   onOpenSearch,
-  onOpenMap,
-  onOpenShare,
-  onRefresh,
-  isLoading,
+  onOpenSettings,
+  skyTheme,
 }) => {
-  const isRoast = personality === 'roast';
-
-  const langLabels = {
-    en: 'EN',
-    ar: 'عربي',
-  };
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
 
   return (
-    <header className="relative z-30 px-4 pt-3 pb-2 max-w-lg mx-auto w-full flex flex-col gap-2.5">
-      {/* Brand Logo */}
-      <div className="flex items-center justify-center">
-        <img
-          src="/logo.png"
-          alt="Mizaji"
-          className="h-12 w-auto object-contain drop-shadow-md select-none"
-          draggable="false"
-        />
-      </div>
-
-      {/* Top action row */}
-      <div className="flex items-center justify-between gap-2">
-        {/* Left: Language, Unit & Roast Trigger */}
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={onToggleLang}
-            aria-label="Change Language"
-            className={`
-              flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition-colors duration-200
-              ${isDarkMode 
-                ? 'bg-slate-900/85 border border-slate-700/60 text-slate-200 hover:bg-slate-800' 
-                : 'bg-white/90 border border-slate-200/80 text-slate-800 hover:bg-white shadow-sm'
-              } active:scale-95
-            `}
-          >
-            <Globe size={14} className="opacity-70" />
-            <span>{langLabels[lang] || 'EN'}</span>
-          </button>
-
-          <button
-            onClick={onToggleUnit}
-            aria-label="Toggle Temperature Unit"
-            className={`
-              px-2.5 py-1.5 rounded-full text-xs font-extrabold tabular-nums transition-colors duration-200
-              ${isDarkMode 
-                ? 'bg-slate-900/85 border border-slate-700/60 text-slate-200 hover:bg-slate-800' 
-                : 'bg-white/90 border border-slate-200/80 text-slate-800 hover:bg-white shadow-sm'
-              } active:scale-95
-            `}
-          >
-            {unit === 'imperial' ? '°F' : '°C'}
-          </button>
-
-          <button
-            onClick={onTriggerRoast}
-            aria-label="Activate Roast Mode"
-            className={`
-              flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-black transition-colors duration-200
-              ${isRoast
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/40 ring-2 ring-red-400'
-                : 'bg-gradient-to-r from-orange-500 to-red-600 text-white shadow-md active:scale-95'
-              }
-            `}
-          >
-            <Flame size={15} />
-            <span className="hidden xs:inline">ROAST</span>
-          </button>
-        </div>
-
-        {/* Right: Share, Map, Theme */}
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={onOpenShare}
-            aria-label="Share Weather Card"
-            className={`
-              p-2 rounded-full transition-colors duration-200
-              ${isDarkMode 
-                ? 'bg-slate-900/85 border border-slate-700/60 text-slate-200 hover:bg-slate-800' 
-                : 'bg-white/90 border border-slate-200/80 text-slate-800 hover:bg-white shadow-sm'
-              } active:scale-90
-            `}
-          >
-            <Share2 size={16} />
-          </button>
-
-          <button
-            onClick={onOpenMap}
-            aria-label="Open Weather Map"
-            className={`
-              p-2 rounded-full transition-colors duration-200
-              ${isDarkMode 
-                ? 'bg-slate-900/85 border border-slate-700/60 text-slate-200 hover:bg-slate-800' 
-                : 'bg-white/90 border border-slate-200/80 text-slate-800 hover:bg-white shadow-sm'
-              } active:scale-90
-            `}
-          >
-            <MapIcon size={16} />
-          </button>
-
-          <button
-            onClick={onToggleDarkMode}
-            aria-label="Toggle Dark Mode"
-            className={`
-              p-2 rounded-full transition-colors duration-200
-              ${isDarkMode 
-                ? 'bg-slate-900/85 border border-slate-700/60 text-amber-400 hover:bg-slate-800' 
-                : 'bg-white/90 border border-slate-200/80 text-slate-700 hover:bg-white shadow-sm'
-              } active:scale-90
-            `}
-          >
-            {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-        </div>
-      </div>
-
-      {/* Location Bar with Search Trigger & Refresh */}
-      <div className="flex items-center justify-between gap-2">
+    <header className="relative z-20 w-full max-w-lg mx-auto px-4 pt-4 pb-2">
+      <div
+        className="w-full flex items-center justify-between gap-2 rounded-full ps-4 pe-1.5 py-1.5 backdrop-blur-sm transition-colors duration-500"
+        style={{
+          backgroundColor: skyTheme.pillBg,
+          border: `1px solid ${skyTheme.border}`,
+        }}
+      >
         <button
+          type="button"
           onClick={onOpenSearch}
-          className={`
-            flex-1 flex items-center gap-2 px-4 py-2 rounded-2xl transition-colors duration-200 text-left
-            ${isDarkMode 
-              ? 'bg-slate-900/80 hover:bg-slate-900 border border-slate-800 text-slate-100' 
-              : 'bg-white/90 hover:bg-white border border-slate-200/80 text-slate-800 shadow-sm'
-            } group
-          `}
+          className="flex items-center gap-2.5 flex-1 min-w-0 py-1.5 text-start group"
+          aria-label={t.searchCity}
         >
-          <div className={`p-1.5 rounded-xl ${isRoast ? 'bg-red-600/20 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
-            <MapPin size={15} />
-          </div>
-          <div className="flex-1 truncate">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold truncate">{locationDisplayName}</span>
-              {isGpsActive && (
-                <span className="text-[10px] uppercase font-extrabold px-1.5 py-0.2 bg-emerald-500/20 text-emerald-500 rounded-md">
-                  GPS
-                </span>
-              )}
-            </div>
-          </div>
-          <Search size={14} className="opacity-40 group-hover:opacity-80 transition-opacity" />
+          <MapPin
+            size={18}
+            strokeWidth={1.75}
+            className="flex-shrink-0 opacity-85 group-hover:opacity-100 transition-opacity"
+          />
+          <span className="text-[17px] font-medium tracking-tight truncate">
+            {locationDisplayName}
+          </span>
         </button>
 
         <button
-          onClick={onRefresh}
-          aria-label="Refresh Weather Data"
-          className={`
-            p-2.5 rounded-2xl transition-transform duration-200
-            ${isDarkMode 
-              ? 'bg-slate-900/80 border border-slate-800 text-slate-300 hover:bg-slate-800' 
-              : 'bg-white/90 border border-slate-200/80 text-slate-700 hover:bg-white shadow-sm'
-            } active:rotate-180
-          `}
+          type="button"
+          onClick={onOpenSettings}
+          aria-label={t.settings}
+          className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 bg-white/10 hover:bg-white/20 active:scale-95 transition-all"
         >
-          <RefreshCw size={16} className={isLoading ? 'animate-spin text-blue-500' : ''} />
+          <Settings size={18} strokeWidth={1.75} />
         </button>
       </div>
     </header>
   );
-});
+};

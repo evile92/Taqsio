@@ -1,61 +1,34 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { CloudLightning } from 'lucide-react';
 import { TRANSLATIONS } from './constants/translations';
 import { useLocation } from './hooks/useLocation';
 import { useWeather } from './hooks/useWeather';
-import { usePrayerTimes } from './hooks/usePrayerTimes';
-import { useSoundEffects } from './hooks/useSoundEffects';
-
-// Components
+import { getSkyTheme, getWeatherType } from './utils/weatherHelpers';
 import { Header } from './components/common/Header';
-import { BottomNav } from './components/common/BottomNav';
-import { WeatherAtmosphere } from './components/weather/WeatherAtmosphere';
+import { SettingsModal } from './components/common/SettingsModal';
+import { LocationSearchModal } from './components/location/LocationSearchModal';
+import { WeatherScene } from './components/weather/WeatherScene';
 import { HeroWeather } from './components/weather/HeroWeather';
-import { WeatherMetricsGrid } from './components/weather/WeatherMetricsGrid';
 import { HourlyForecastList } from './components/weather/HourlyForecastList';
 import { DailyForecastGrid } from './components/weather/DailyForecastGrid';
-import { PrayerTimesView } from './components/prayer/PrayerTimesView';
-import { LocationSearchModal } from './components/location/LocationSearchModal';
-import { WeatherMapModal } from './components/map/WeatherMapModal';
-import { ShareCardModal } from './components/share/ShareCardModal';
+import { WeatherMetricsGrid } from './components/weather/WeatherMetricsGrid';
+import { HourlyDetailsCard } from './components/weather/HourlyDetailsCard';
 
 const App = () => {
-  // ── Global Preferences ───────────────────────────────────────────────────
   const [lang, setLang] = useState(() => {
     return localStorage.getItem('mizaji_lang') === 'en' ? 'en' : 'ar';
   });
 
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    const saved = localStorage.getItem('mizaji_theme');
-    if (saved) return saved === 'dark';
-    return true; // Default to sleek dark mode
+  const [unit, setUnit] = useState(() => {
+    return localStorage.getItem('mizaji_unit') === 'imperial' ? 'imperial' : 'metric';
   });
 
-  const [personality, setPersonality] = useState(() => {
-    const saved = localStorage.getItem('mizaji_personality');
-    return ['calm', 'sarcastic', 'roast'].includes(saved) ? saved : 'sarcastic';
-  }); // 'calm' | 'sarcastic' | 'roast'
-
-  const [unit, setUnit] = useState(() => {
-    const saved = localStorage.getItem('mizaji_unit');
-    return saved === 'imperial' ? 'imperial' : 'metric';
-  }); // 'metric' | 'imperial'
-
-  const [activeTab, setActiveTab] = useState('weather'); // 'weather' | 'prayer'
-
-  // Modals
   const [showSearchModal, setShowSearchModal] = useState(false);
-  const [showMapModal, setShowMapModal] = useState(false);
-  const [showShareModal, setShowShareModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
-  // Sound Engine
-  const { playRoastSound, playTapSound, playPrayerChime } = useSoundEffects();
-
-  // Location Hook
   const {
     location,
     displayName: locationDisplayName,
-    isGpsActive,
     detectGpsLocation,
     selectCity,
     searchCities,
@@ -68,294 +41,138 @@ const App = () => {
     isFavorite,
   } = useLocation(lang);
 
-  // Weather Hook
-  const {
-    weatherData,
-    activeDayData,
-    currentMood,
-    selectedDayHourly,
-    selectedDayIndex,
-    setSelectedDayIndex,
-    loading: weatherLoading,
-    error: weatherError,
-    refreshWeather,
-    shuffleRoastQuote,
-  } = useWeather(location.lat, location.lon, lang, isDarkMode, personality);
+  const { weatherData, loading, error, refreshWeather } = useWeather(
+    location.lat,
+    location.lon,
+    lang
+  );
 
-  // Prayer Times Hook
-  const {
-    prayers,
-    hijri,
-    nowMins,
-    nextPrayerInfo,
-    qiblaAngle,
-    loading: prayerLoading,
-    error: prayerError,
-    calcMethod,
-    setCalcMethod,
-    alertsEnabled,
-    alertPermission,
-    toggleAlerts,
-    refreshPrayers,
-  } = usePrayerTimes(location.lat, location.lon, lang, playPrayerChime);
+  const current = weatherData?.current || null;
+  const weatherType = useMemo(() => {
+    return current ? getWeatherType(current.code) : 'clear';
+  }, [current]);
+  const isDay = current ? current.isDay : false;
+  const skyTheme = useMemo(() => getSkyTheme(weatherType, isDay), [weatherType, isDay]);
 
-  // Sync Dark Mode class on <html> & <meta name="theme-color">
-  useEffect(() => {
-    const metaTheme = document.getElementById('theme-color-meta') || document.querySelector('meta[name="theme-color"]');
-    
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('mizaji_theme', 'dark');
-      if (metaTheme) {
-        metaTheme.setAttribute('content', personality === 'roast' ? '#180404' : '#070a13');
-      }
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('mizaji_theme', 'light');
-      if (metaTheme) {
-        metaTheme.setAttribute('content', personality === 'roast' ? '#180404' : '#f8fafc');
-      }
-    }
-  }, [isDarkMode, personality]);
+  const isRtl = lang === 'ar';
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
 
-  // Sync Language, Personality & Unit
   useEffect(() => {
     localStorage.setItem('mizaji_lang', lang);
-  }, [lang]);
-
-  useEffect(() => {
-    localStorage.setItem('mizaji_personality', personality);
-  }, [personality]);
+    document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang;
+  }, [lang, isRtl]);
 
   useEffect(() => {
     localStorage.setItem('mizaji_unit', unit);
   }, [unit]);
 
-  // Language toggle (AR <-> EN)
-  const handleToggleLang = useCallback(() => {
-    playTapSound();
-    setLang((prev) => (prev === 'ar' ? 'en' : 'ar'));
-  }, [playTapSound]);
-
-  // Temperature / Wind unit toggle (°C <-> °F)
-  const handleToggleUnit = useCallback(() => {
-    playTapSound();
-    setUnit((prev) => (prev === 'metric' ? 'imperial' : 'metric'));
-  }, [playTapSound]);
-
-  // Dark mode toggle
-  const handleToggleDarkMode = useCallback(() => {
-    playTapSound();
-    setIsDarkMode((prev) => !prev);
-  }, [playTapSound]);
-
-  // Roast Mode Trigger
-  const handleTriggerRoast = useCallback(() => {
-    playRoastSound();
-    setPersonality('roast');
-    shuffleRoastQuote();
-  }, [playRoastSound, shuffleRoastQuote]);
-
-  // Personality Change
-  const handleChangePersonality = useCallback((newP) => {
-    if (newP === 'roast') {
-      playRoastSound();
-    } else {
-      playTapSound();
+  useEffect(() => {
+    const metaTheme =
+      document.getElementById('theme-color-meta') ||
+      document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', skyTheme.themeColor);
     }
-    setPersonality(newP);
-  }, [playRoastSound, playTapSound]);
+  }, [skyTheme.themeColor]);
 
-  // Refresh All Data
-  const handleRefreshAll = useCallback(() => {
-    playTapSound();
-    refreshWeather();
-    refreshPrayers();
-  }, [playTapSound, refreshWeather, refreshPrayers]);
-
-  // Stable modal & selection callbacks for memoized child components
   const handleOpenSearch = useCallback(() => setShowSearchModal(true), []);
   const handleCloseSearch = useCallback(() => setShowSearchModal(false), []);
-  const handleOpenMap = useCallback(() => setShowMapModal(true), []);
-  const handleCloseMap = useCallback(() => setShowMapModal(false), []);
-  const handleOpenShare = useCallback(() => setShowShareModal(true), []);
-  const handleCloseShare = useCallback(() => setShowShareModal(false), []);
-
-  const handleSelectDay = useCallback((idx) => {
-    playTapSound();
-    setSelectedDayIndex(idx);
-  }, [playTapSound, setSelectedDayIndex]);
-
-  const handleChangeTab = useCallback((tab) => {
-    playTapSound();
-    setActiveTab(tab);
-  }, [playTapSound]);
-
-  const handleSelectCity = useCallback((city) => {
-    selectCity(city);
-    playTapSound();
-  }, [selectCity, playTapSound]);
-
-  const handleToggleFavorite = useCallback((city) => {
-    toggleFavorite(city);
-    playTapSound();
-  }, [toggleFavorite, playTapSound]);
-
-  const isRtl = lang === 'ar';
-  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-
-  // Critical Error Screen
-  if (weatherError && !weatherData) {
-    return (
-      <div 
-        dir={isRtl ? 'rtl' : 'ltr'} 
-        className={`flex items-center justify-center min-h-screen p-6 text-center ${isDarkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}
-      >
-        <div className="max-w-sm flex flex-col items-center">
-          <CloudLightning className="w-16 h-16 mb-4 text-rose-500 animate-bounce-slow" />
-          <h1 className="text-xl font-black mb-2">{t.oops}</h1>
-          <p className="text-xs font-semibold opacity-75 mb-5">{weatherError}</p>
-          <button 
-            onClick={handleRefreshAll}
-            className="px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-lg transition-transform active:scale-95"
-          >
-            {t.retry}
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const handleOpenSettings = useCallback(() => setShowSettingsModal(true), []);
+  const handleCloseSettings = useCallback(() => setShowSettingsModal(false), []);
 
   return (
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
-      className={`min-h-screen relative overflow-x-hidden font-sans transition-colors duration-700 select-none ${currentMood.bg} ${isDarkMode ? 'text-slate-100' : 'text-slate-800'}`}
+      className="min-h-screen relative overflow-x-hidden select-none transition-colors duration-700"
+      style={{
+        background: skyTheme.pageBg,
+        color: skyTheme.textPrimary,
+      }}
     >
-      {/* Dynamic Animated Background Atmosphere */}
-      <WeatherAtmosphere 
-        type={currentMood.type} 
-        isDarkMode={isDarkMode} 
-        personality={personality} 
-      />
+      {/* Dynamic Day/Night & Weather Sky Scene */}
+      <WeatherScene weatherType={weatherType} isDay={isDay} />
 
-      {/* Top Header Bar */}
+      {/* Minimal Top Search Pill + Settings Trigger */}
       <Header
         lang={lang}
-        onToggleLang={handleToggleLang}
-        unit={unit}
-        onToggleUnit={handleToggleUnit}
-        isDarkMode={isDarkMode}
-        onToggleDarkMode={handleToggleDarkMode}
-        personality={personality}
-        onTriggerRoast={handleTriggerRoast}
         locationDisplayName={locationDisplayName}
-        isGpsActive={isGpsActive}
         onOpenSearch={handleOpenSearch}
-        onOpenMap={handleOpenMap}
-        onOpenShare={handleOpenShare}
-        onRefresh={handleRefreshAll}
-        isLoading={weatherLoading || prayerLoading}
+        onOpenSettings={handleOpenSettings}
+        skyTheme={skyTheme}
       />
 
-      {/* Main Tab Content */}
-      <main className="relative z-10 w-full max-w-lg mx-auto pb-24">
-        {activeTab === 'weather' && (
-          <div className="flex flex-col items-center px-4 animate-in fade-in duration-300">
-            {/* Loading Skeleton if no data yet */}
-            {weatherLoading && !activeDayData ? (
-              <div className="w-full flex flex-col items-center justify-center py-20 animate-pulse">
-                <div className={`w-32 h-32 rounded-3xl mb-6 ${isDarkMode ? 'bg-slate-800/80' : 'bg-slate-200'}`} />
-                <div className={`w-44 h-12 rounded-2xl mb-4 ${isDarkMode ? 'bg-slate-800/80' : 'bg-slate-200'}`} />
-                <div className={`w-64 h-6 rounded-xl ${isDarkMode ? 'bg-slate-800/80' : 'bg-slate-200'}`} />
-              </div>
-            ) : activeDayData ? (
-              <>
-                {/* Hero Weather Section */}
-                <HeroWeather
-                  mood={currentMood}
-                  activeData={activeDayData}
-                  personality={personality}
-                  onChangePersonality={handleChangePersonality}
-                  onShuffleRoast={shuffleRoastQuote}
-                  lang={lang}
-                  unit={unit}
-                  isDarkMode={isDarkMode}
-                  onTapEffect={playTapSound}
-                />
-
-                {/* 24-Hour Hourly Forecast for Selected Day */}
-                <HourlyForecastList
-                  hourlyData={selectedDayHourly}
-                  isToday={activeDayData.isToday}
-                  lang={lang}
-                  unit={unit}
-                  isDarkMode={isDarkMode}
-                  personality={personality}
-                />
-
-                {/* 7-Day Timeline Forecast Grid */}
-                {weatherData?.daily && (
-                  <DailyForecastGrid
-                    dailyData={weatherData.daily}
-                    selectedDayIndex={selectedDayIndex}
-                    onSelectDay={handleSelectDay}
-                    lang={lang}
-                    unit={unit}
-                    isDarkMode={isDarkMode}
-                    personality={personality}
-                  />
-                )}
-
-                {/* Detailed Metrics Grid */}
-                <WeatherMetricsGrid
-                  activeData={activeDayData}
-                  lang={lang}
-                  unit={unit}
-                  isDarkMode={isDarkMode}
-                  personality={personality}
-                />
-              </>
-            ) : null}
+      {/* Main Weather View */}
+      <main className="relative z-10 w-full max-w-lg mx-auto px-4 pb-12">
+        {error && !weatherData ? (
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <CloudLightning className="w-12 h-12 mb-4 text-sky-300 opacity-90" />
+            <h1 className="text-lg font-semibold mb-1.5">{t.oops}</h1>
+            <p className="text-xs opacity-75 mb-5">{error}</p>
+            <button
+              type="button"
+              onClick={refreshWeather}
+              className="px-6 py-2.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition-colors"
+            >
+              {t.retry}
+            </button>
           </div>
-        )}
+        ) : loading && !weatherData ? (
+          <div className="pt-4 pb-8 space-y-5 animate-pulse">
+            <div className="space-y-3 pb-8">
+              <div className="w-12 h-4 rounded-lg bg-white/15" />
+              <div className="w-40 h-16 rounded-2xl bg-white/15" />
+              <div className="w-36 h-4 rounded-lg bg-white/15" />
+            </div>
+            <div className="w-full h-32 rounded-3xl bg-white/10" />
+            <div className="space-y-2">
+              <div className="w-full h-12 rounded-2xl bg-white/10" />
+              <div className="w-full h-12 rounded-2xl bg-white/10" />
+              <div className="w-full h-12 rounded-2xl bg-white/10" />
+            </div>
+          </div>
+        ) : weatherData ? (
+          <>
+            <HeroWeather current={weatherData.current} lang={lang} unit={unit} />
 
-        {/* Prayer Times Tab Content */}
-        {activeTab === 'prayer' && (
-          <PrayerTimesView
-            prayers={prayers}
-            hijri={hijri}
-            nowMins={nowMins}
-            nextPrayerInfo={nextPrayerInfo}
-            qiblaAngle={qiblaAngle}
-            locationName={locationDisplayName}
-            loading={prayerLoading}
-            error={prayerError}
-            calcMethod={calcMethod}
-            onChangeCalcMethod={setCalcMethod}
-            alertsEnabled={alertsEnabled}
-            alertPermission={alertPermission}
-            onToggleAlerts={toggleAlerts}
-            onRefresh={refreshPrayers}
-            lang={lang}
-            isDarkMode={isDarkMode}
-          />
-        )}
+            <HourlyForecastList
+              hourly={weatherData.hourly}
+              lang={lang}
+              unit={unit}
+              skyTheme={skyTheme}
+            />
+
+            <DailyForecastGrid
+              daily={weatherData.daily}
+              currentIsDay={weatherData.current.isDay}
+              lang={lang}
+              unit={unit}
+              skyTheme={skyTheme}
+            />
+
+            <WeatherMetricsGrid
+              current={weatherData.current}
+              lang={lang}
+              unit={unit}
+              skyTheme={skyTheme}
+            />
+
+            <HourlyDetailsCard
+              current={weatherData.current}
+              hourly={weatherData.hourly}
+              lang={lang}
+              unit={unit}
+              skyTheme={skyTheme}
+            />
+          </>
+        ) : null}
       </main>
-
-      {/* Floating Bottom Navigation Bar */}
-      <BottomNav
-        activeTab={activeTab}
-        onChangeTab={handleChangeTab}
-        lang={lang}
-        isDarkMode={isDarkMode}
-        personality={personality}
-      />
 
       {/* City Search Modal */}
       <LocationSearchModal
         isOpen={showSearchModal}
         onClose={handleCloseSearch}
-        onSelectCity={handleSelectCity}
+        onSelectCity={selectCity}
         onUseGps={detectGpsLocation}
         onSearch={searchCities}
         searchResults={searchResults}
@@ -363,34 +180,21 @@ const App = () => {
         popularCities={popularCities}
         favorites={favorites}
         recentCities={recentCities}
-        onToggleFavorite={handleToggleFavorite}
+        onToggleFavorite={toggleFavorite}
         isFavorite={isFavorite}
         lang={lang}
-        isDarkMode={isDarkMode}
       />
 
-      {/* Radar Map Modal */}
-      <WeatherMapModal
-        isOpen={showMapModal}
-        onClose={handleCloseMap}
-        lat={location.lat}
-        lon={location.lon}
-        locationName={locationDisplayName}
+      {/* Internal Settings Modal (Language, Units, Refresh) */}
+      <SettingsModal
+        isOpen={showSettingsModal}
+        onClose={handleCloseSettings}
         lang={lang}
-        isDarkMode={isDarkMode}
-      />
-
-      {/* Share Card Modal */}
-      <ShareCardModal
-        isOpen={showShareModal}
-        onClose={handleCloseShare}
-        mood={currentMood}
-        activeData={activeDayData}
-        locationName={locationDisplayName}
-        lang={lang}
+        onChangeLang={setLang}
         unit={unit}
-        personality={personality}
-        isDarkMode={isDarkMode}
+        onChangeUnit={setUnit}
+        onRefresh={refreshWeather}
+        isLoading={loading}
       />
     </div>
   );

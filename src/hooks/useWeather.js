@@ -1,234 +1,133 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { TRANSLATIONS } from '../constants/translations';
-import { getWeatherMood, degreesToCompass } from '../utils/weatherHelpers';
+import { extractHHMM } from '../utils/weatherHelpers';
 
-const summarizeDayFromHourly = (dayHours) => {
-  if (!dayHours || dayHours.length === 0) {
-    return { humidity: 50, wind: 10, windDirectionDeg: null, pressure: 1013, visibility: null };
+const buildWeatherState = (data) => {
+  const dailyRaw = data.daily;
+  const daily = dailyRaw.time.map((time, i) => ({
+    time,
+    code: dailyRaw.weather_code[i],
+    tempMax: dailyRaw.temperature_2m_max[i],
+    tempMin: dailyRaw.temperature_2m_min[i],
+    sunrise: extractHHMM(dailyRaw.sunrise?.[i]),
+    sunset: extractHHMM(dailyRaw.sunset?.[i]),
+    uvMax: dailyRaw.uv_index_max?.[i] ?? 0,
+    precipSum: dailyRaw.precipitation_sum?.[i] ?? 0,
+    precipProb: dailyRaw.precipitation_probability_max?.[i] ?? 0,
+  }));
+
+  const currentRaw = data.current;
+  const hourlyRaw = data.hourly;
+  const currentHourPrefix = typeof currentRaw.time === 'string' ? currentRaw.time.slice(0, 13) : '';
+  const foundIdx = currentHourPrefix
+    ? hourlyRaw.time.findIndex((t) => t.startsWith(currentHourPrefix))
+    : 0;
+  const startIdx = foundIdx >= 0 ? foundIdx : 0;
+
+  const hourly = [];
+  for (let offset = 0; offset < 24 && startIdx + offset < hourlyRaw.time.length; offset += 1) {
+    const idx = startIdx + offset;
+    const isNow = offset === 0;
+    hourly.push({
+      time: hourlyRaw.time[idx],
+      timeLabel: isNow ? null : extractHHMM(hourlyRaw.time[idx]),
+      isNow,
+      temp: isNow ? currentRaw.temperature_2m : hourlyRaw.temperature_2m[idx],
+      humidity: isNow ? currentRaw.relative_humidity_2m : (hourlyRaw.relative_humidity_2m?.[idx] ?? 0),
+      precipProb: hourlyRaw.precipitation_probability?.[idx] ?? 0,
+      precipAmount: isNow ? (currentRaw.precipitation ?? hourlyRaw.precipitation?.[idx] ?? 0) : (hourlyRaw.precipitation?.[idx] ?? 0),
+      wind: isNow ? currentRaw.wind_speed_10m : (hourlyRaw.wind_speed_10m?.[idx] ?? 0),
+      windDirection: isNow ? currentRaw.wind_direction_10m : (hourlyRaw.wind_direction_10m?.[idx] ?? null),
+      code: isNow ? currentRaw.weather_code : hourlyRaw.weather_code[idx],
+      isDay: isNow ? currentRaw.is_day === 1 : hourlyRaw.is_day?.[idx] === 1,
+    });
   }
-  const daytime = dayHours.filter((h) => h.hour >= 10 && h.hour <= 16);
-  const sample = daytime.length > 0 ? daytime : dayHours;
 
-  const averageField = (items, key) => {
-    const valid = items.map((item) => item[key]).filter((v) => v !== null && v !== undefined && !Number.isNaN(v));
-    if (valid.length === 0) return null;
-    return valid.reduce((sum, v) => sum + v, 0) / valid.length;
-  };
-
-  const midPoint = sample[Math.floor(sample.length / 2)];
+  const today = daily[0];
   return {
-    humidity: Math.round(averageField(dayHours, 'humidity') ?? 50),
-    wind: Math.round(averageField(sample, 'wind') ?? 10),
-    windDirectionDeg: midPoint?.windDirection ?? null,
-    pressure: Math.round(averageField(dayHours, 'pressure') ?? 1013),
-    visibility: averageField(sample, 'visibility'),
+    current: {
+      temp: currentRaw.temperature_2m,
+      feelsLike: currentRaw.apparent_temperature ?? currentRaw.temperature_2m,
+      humidity: currentRaw.relative_humidity_2m,
+      dewPoint: currentRaw.dew_point_2m ?? null,
+      wind: currentRaw.wind_speed_10m,
+      windDirection: currentRaw.wind_direction_10m,
+      pressure: Math.round(currentRaw.surface_pressure ?? 1013),
+      uvIndex: currentRaw.uv_index ?? 0,
+      code: currentRaw.weather_code,
+      isDay: currentRaw.is_day === 1,
+      localTime: currentRaw.time,
+      tempMax: today?.tempMax ?? currentRaw.temperature_2m,
+      tempMin: today?.tempMin ?? currentRaw.temperature_2m,
+      sunrise: today?.sunrise ?? '--:--',
+      sunset: today?.sunset ?? '--:--',
+      todayPrecipSum: today?.precipSum ?? 0,
+      todayPrecipProb: today?.precipProb ?? 0,
+    },
+    hourly,
+    daily,
+    timezone: data.timezone,
   };
 };
 
-const mapHourlyEntry = (raw, index) => {
-  const d = new Date(raw.time[index]);
-  return {
-    time: raw.time[index],
-    hour: d.getHours(),
-    temp: raw.temperature_2m[index],
-    feelsLike: raw.apparent_temperature[index],
-    humidity: raw.relative_humidity_2m?.[index] ?? null,
-    wind: raw.wind_speed_10m?.[index] ?? null,
-    windDirection: raw.wind_direction_10m?.[index] ?? null,
-    pressure: raw.surface_pressure?.[index] ?? null,
-    visibility: raw.visibility?.[index] ?? null,
-    code: raw.weather_code[index],
-    precip: raw.precipitation_probability[index] ?? 0,
-    precipAmount: raw.precipitation[index] ?? 0,
-    uv: raw.uv_index[index] ?? 0,
-  };
-};
-
-export const useWeather = (lat, lon, lang = 'en', isDarkMode = false, personality = 'sarcastic') => {
+export const useWeather = (lat, lon, lang = 'en') => {
   const [weatherData, setWeatherData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [selectedDayIndex, setSelectedDayIndex] = useState(2); // Index 2 is "Today"
-  const [roastSeed, setRoastSeed] = useState(0);
-
-  const shuffleRoastQuote = useCallback(() => {
-    setRoastSeed((prev) => prev + 1);
-  }, []);
+  const abortControllerRef = useRef(null);
 
   const fetchWeather = useCallback(async () => {
     if (lat === undefined || lat === null || lon === undefined || lon === null) return;
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoading(true);
     setHasError(false);
 
     try {
-      const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
-        + `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,winddirection_10m,surface_pressure,uv_index,visibility`
-        + `&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,visibility,uv_index`
-        + `&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_sum,precipitation_probability_max,sunrise,sunset,uv_index_max`
-        + `&past_days=2&forecast_days=5&timezone=auto`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+        + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,uv_index,dew_point_2m'
+        + '&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day'
+        + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max'
+        + '&forecast_days=10&timezone=auto';
 
-      const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}`
-        + `&current=european_aqi,us_aqi,pm2_5,pm10`;
-
-      const [res, aqiRes] = await Promise.all([
-        fetch(forecastUrl),
-        fetch(aqiUrl).catch(() => null),
-      ]);
-
+      const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new Error('API Error');
+
       const data = await res.json();
-      if (data.error) throw new Error(data.reason);
+      if (data.error) throw new Error(data.reason || 'API Error');
 
-      let airQuality = null;
-      if (aqiRes && aqiRes.ok) {
-        try {
-          const aqiJson = await aqiRes.json();
-          if (aqiJson?.current) {
-            airQuality = {
-              aqi: aqiJson.current.european_aqi ?? null,
-              usAqi: aqiJson.current.us_aqi ?? null,
-              pm25: aqiJson.current.pm2_5 ?? null,
-              pm10: aqiJson.current.pm10 ?? null,
-            };
-          }
-        } catch {
-          // AQI is supplemental; ignore parse errors
-        }
-      }
-
-      // Process Daily Forecast
-      const daily = data.daily.time.map((time, i) => ({
-        time,
-        code: data.daily.weather_code[i],
-        tempMax: data.daily.temperature_2m_max[i],
-        tempMin: data.daily.temperature_2m_min[i],
-        feelsLikeMax: data.daily.apparent_temperature_max?.[i] ?? data.daily.temperature_2m_max[i],
-        precipProb: data.daily.precipitation_probability_max?.[i] ?? 0,
-        precipSum: data.daily.precipitation_sum?.[i] ?? 0,
-        sunrise: data.daily.sunrise?.[i] ?? '',
-        sunset: data.daily.sunset?.[i] ?? '',
-        uvMax: data.daily.uv_index_max?.[i] ?? 0,
-      }));
-
-      // Find index for today (past_days=2 means today is index 2)
-      const todayIdx = 2;
-
-      setWeatherData({
-        current: {
-          temp: data.current.temperature_2m,
-          feelsLike: data.current.apparent_temperature ?? data.current.temperature_2m,
-          humidity: data.current.relative_humidity_2m,
-          wind: data.current.wind_speed_10m,
-          windDirection: data.current.winddirection_10m,
-          pressure: Math.round(data.current.surface_pressure ?? 1013),
-          uvIndex: data.current.uv_index ?? 0,
-          visibility: data.current.visibility ?? null,
-          code: data.current.weather_code,
-        },
-        airQuality,
-        rawHourly: data.hourly,
-        daily,
-        todayIndex: todayIdx,
-        timezone: data.timezone,
-      });
-      
-      // Default to today
-      setSelectedDayIndex(todayIdx);
+      setWeatherData(buildWeatherState(data));
     } catch (err) {
+      if (err.name === 'AbortError') return;
       console.error('Weather fetch error:', err);
       setHasError(true);
     } finally {
-      setLoading(false);
+      if (abortControllerRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, [lat, lon]);
 
-  const error = hasError ? (TRANSLATIONS[lang]?.fetchError || 'Failed to fetch weather data.') : null;
-
   useEffect(() => {
     fetchWeather();
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
   }, [fetchWeather]);
 
-  // Selected Day Hourly Forecast (Extracts 24 hours corresponding to the selected day)
-  const selectedDayHourly = useMemo(() => {
-    if (!weatherData || !weatherData.rawHourly || !weatherData.daily[selectedDayIndex]) {
-      return [];
-    }
-
-    const selectedDateStr = weatherData.daily[selectedDayIndex].time; // e.g. "2026-08-19"
-    const raw = weatherData.rawHourly;
-    const dayHours = [];
-
-    for (let i = 0; i < raw.time.length; i++) {
-      if (raw.time[i].startsWith(selectedDateStr)) {
-        dayHours.push(mapHourlyEntry(raw, i));
-      }
-    }
-
-    // Fallback if date matching had timezone drift
-    if (dayHours.length === 0) {
-      const startIdx = selectedDayIndex * 24;
-      for (let i = 0; i < 24 && (startIdx + i) < raw.time.length; i++) {
-        dayHours.push(mapHourlyEntry(raw, startIdx + i));
-      }
-    }
-
-    return dayHours;
-  }, [weatherData, selectedDayIndex]);
-
-  // Active Display Data (Based on selected day vs Today)
-  const activeDayData = useMemo(() => {
-    if (!weatherData) return null;
-    const isToday = selectedDayIndex === weatherData.todayIndex;
-    const day = weatherData.daily[selectedDayIndex];
-    const yesterday = weatherData.daily[1]; // Yesterday is index 1
-    const summary = isToday ? null : summarizeDayFromHourly(selectedDayHourly);
-
-    return {
-      isToday,
-      temp: isToday ? weatherData.current.temp : day.tempMax,
-      tempMax: day.tempMax,
-      tempMin: day.tempMin,
-      feelsLike: isToday ? weatherData.current.feelsLike : day.feelsLikeMax,
-      yesterdayTempMax: yesterday?.tempMax,
-      tempDiffFromYesterday: yesterday ? weatherData.current.temp - yesterday.tempMax : 0,
-      humidity: isToday ? weatherData.current.humidity : summary.humidity,
-      wind: isToday ? weatherData.current.wind : summary.wind,
-      windDirection: isToday
-        ? degreesToCompass(weatherData.current.windDirection, lang)
-        : degreesToCompass(summary.windDirectionDeg, lang),
-      pressure: isToday ? weatherData.current.pressure : summary.pressure,
-      uvIndex: isToday ? weatherData.current.uvIndex : day.uvMax,
-      visibility: isToday ? weatherData.current.visibility : summary.visibility,
-      aqi: isToday ? (weatherData.airQuality?.aqi ?? null) : null,
-      pm25: isToday ? (weatherData.airQuality?.pm25 ?? null) : null,
-      pm10: isToday ? (weatherData.airQuality?.pm10 ?? null) : null,
-      precipProb: day.precipProb,
-      precipSum: day.precipSum,
-      sunrise: day.sunrise ? new Date(day.sunrise).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: lang === 'en' }) : '--:--',
-      sunset: day.sunset ? new Date(day.sunset).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: lang === 'en' }) : '--:--',
-      conditionCode: isToday ? weatherData.current.code : day.code,
-      date: day.time,
-    };
-  }, [weatherData, selectedDayIndex, selectedDayHourly, lang]);
-
-  // Current Mood Data
-  const currentMood = useMemo(() => {
-    if (!activeDayData) {
-      return getWeatherMood(0, lang, isDarkMode, personality, roastSeed);
-    }
-    return getWeatherMood(activeDayData.conditionCode, lang, isDarkMode, personality, roastSeed);
-  }, [activeDayData, lang, isDarkMode, personality, roastSeed]);
+  const error = hasError ? (TRANSLATIONS[lang]?.fetchError || TRANSLATIONS.en.fetchError) : null;
 
   return {
     weatherData,
-    activeDayData,
-    currentMood,
-    selectedDayHourly,
-    selectedDayIndex,
-    setSelectedDayIndex,
     loading,
     error,
     refreshWeather: fetchWeather,
-    shuffleRoastQuote,
   };
 };

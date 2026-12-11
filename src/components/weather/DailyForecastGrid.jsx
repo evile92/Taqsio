@@ -1,129 +1,58 @@
 import React from 'react';
-import { Calendar, Droplets } from 'lucide-react';
 import { TRANSLATIONS } from '../../constants/translations';
-import { getWeatherIcon, formatDate, convertTemp } from '../../utils/weatherHelpers';
+import { convertTemp, formatDayRow } from '../../utils/weatherHelpers';
+import { WeatherIcon } from './WeatherIcon';
 
-export const DailyForecastGrid = React.memo(({
-  dailyData,
-  selectedDayIndex,
-  onSelectDay,
-  lang,
-  unit = 'metric',
-  isDarkMode,
-  personality,
-}) => {
+export const DailyForecastGrid = ({ daily = [], currentIsDay = true, lang, unit, skyTheme }) => {
+  if (!daily || daily.length === 0) return null;
+
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-  const isRoast = personality === 'roast';
-
-  if (!dailyData || dailyData.length === 0) return null;
-
-  // Calculate min & max temp across all 7 days for relative progress bar scaling
-  const allMax = Math.max(...dailyData.map((d) => d.tempMax));
-  const allMin = Math.min(...dailyData.map((d) => d.tempMin));
-  const tempRange = Math.max(allMax - allMin, 1);
 
   return (
-    <div className="w-full max-w-md mx-auto mt-6 mb-4 px-1">
-      {/* Title */}
-      <div className="flex items-center gap-1.5 mb-3 px-1">
-        <Calendar size={13} className={isRoast ? 'text-red-400' : 'opacity-60'} />
-        <h2 
-          className={`
-            text-xs font-black uppercase tracking-wider
-            ${isRoast ? 'text-red-400' : isDarkMode ? 'text-slate-400' : 'text-slate-500'}
-          `}
-        >
-          {t.timeline}
-        </h2>
-      </div>
+    <section className="w-full mt-6">
+      <h2 className="text-base font-medium mb-3">{t.tenDayForecast}</h2>
 
-      {/* Daily Cards List */}
-      <div className="flex flex-col gap-2">
-        {dailyData.map((day, idx) => {
-          const isSelected = selectedDayIndex === idx;
-          const DIcon = getWeatherIcon(day.code);
-          const dateLabel = formatDate(day.time, lang);
-
-          // Bar calculations
-          const minPercent = ((day.tempMin - allMin) / tempRange) * 100;
-          const maxPercent = ((day.tempMax - allMin) / tempRange) * 100;
-          const barWidth = Math.max(maxPercent - minPercent, 12);
+      <div className="space-y-2">
+        {daily.map((day, index) => {
+          const high = Math.round(convertTemp(day.tempMax, unit));
+          const low = Math.round(convertTemp(day.tempMin, unit));
+          const dayLabel = formatDayRow(day.time, index, lang);
+          const showPrecip = Number(day.precipProb) >= 30;
 
           return (
-            <button
+            <div
               key={day.time}
-              onClick={() => onSelectDay(idx)}
-              className={`
-                w-full p-3.5 rounded-3xl border transition-colors duration-200 flex items-center justify-between gap-3 text-left
-                ${isSelected
-                  ? (isRoast
-                      ? 'bg-red-600 text-white border-red-400 shadow-lg shadow-red-600/30 ring-2 ring-red-400'
-                      : isDarkMode
-                        ? 'bg-slate-800 text-white border-slate-600 shadow-lg shadow-black/30 ring-2 ring-slate-400'
-                        : 'bg-white text-slate-800 border-slate-200 shadow-md ring-2 ring-slate-800/20'
-                    )
-                  : (isRoast
-                      ? 'bg-red-950/60 border-red-900/40 text-red-200 hover:bg-red-900/60'
-                      : isDarkMode
-                        ? 'bg-slate-900/80 border-slate-800/80 text-slate-200 hover:bg-slate-850'
-                        : 'bg-white/85 border-slate-200/80 text-slate-800 hover:bg-white shadow-sm'
-                    )
-                }
-              `}
+              className="w-full rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 transition-colors duration-500"
+              style={{
+                backgroundColor: skyTheme.cardBg,
+                border: `1px solid ${skyTheme.border}`,
+              }}
             >
-              {/* Day Date Label */}
-              <div className="w-24 flex-shrink-0">
-                <span className="text-xs font-black block truncate">
-                  {dateLabel}
-                </span>
-                {day.precipProb > 20 && (
-                  <div className="flex items-center gap-1 mt-0.5 opacity-80">
-                    <Droplets size={10} className="text-blue-400" />
-                    <span className="text-[10px] font-bold text-blue-400">{Math.round(day.precipProb)}%</span>
-                  </div>
+              <span className="text-sm font-medium flex-1 truncate">{dayLabel}</span>
+
+              <div className="w-20 flex items-center justify-center gap-1.5 flex-shrink-0">
+                <WeatherIcon
+                  code={day.code}
+                  isDay={index === 0 ? currentIsDay : true}
+                  size={24}
+                />
+                {showPrecip && (
+                  <span dir="ltr" className="text-[11px] font-medium text-sky-300 tabular-nums">
+                    {Math.round(day.precipProb)}%
+                  </span>
                 )}
               </div>
 
-              {/* Weather Icon */}
-              <div className="flex-shrink-0">
-                <DIcon 
-                  size={20} 
-                  className={isSelected ? 'text-white' : isRoast ? 'text-red-400' : 'text-amber-400'} 
-                />
-              </div>
-
-              {/* Min Temp */}
-              <span className="text-xs font-bold opacity-60 w-8 text-right tabular-nums">
-                {Math.round(convertTemp(day.tempMin, unit))}°
+              <span
+                dir="ltr"
+                className="w-16 text-end text-sm font-medium opacity-90 tabular-nums flex-shrink-0"
+              >
+                {high}°/{low}°
               </span>
-
-              {/* Visual Temperature Range Bar */}
-              <div className="flex-1 h-2 bg-slate-500/20 rounded-full overflow-hidden relative">
-                <div
-                  className={`
-                    h-full rounded-full transition-colors duration-300
-                    ${isSelected
-                      ? 'bg-white'
-                      : isRoast
-                        ? 'bg-gradient-to-r from-orange-500 to-red-500'
-                        : 'bg-gradient-to-r from-amber-400 to-rose-500'
-                    }
-                  `}
-                  style={{
-                    marginLeft: `${minPercent}%`,
-                    width: `${barWidth}%`,
-                  }}
-                />
-              </div>
-
-              {/* Max Temp */}
-              <span className="text-sm font-extrabold w-8 text-right tabular-nums">
-                {Math.round(convertTemp(day.tempMax, unit))}°
-              </span>
-            </button>
+            </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
-});
+};

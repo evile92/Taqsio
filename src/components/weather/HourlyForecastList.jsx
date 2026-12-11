@@ -1,117 +1,72 @@
-import React, { useRef, useEffect } from 'react';
-import { Droplets, Clock } from 'lucide-react';
+import React from 'react';
 import { TRANSLATIONS } from '../../constants/translations';
-import { getWeatherIcon, convertTemp } from '../../utils/weatherHelpers';
+import { convertTemp } from '../../utils/weatherHelpers';
+import { WeatherIcon } from './WeatherIcon';
 
-export const HourlyForecastList = React.memo(({
-  hourlyData,
-  isToday,
-  lang,
-  unit = 'metric',
-  isDarkMode,
-  personality,
-}) => {
-  const scrollContainerRef = useRef(null);
-  const currentHourRef = useRef(null);
+export const HourlyForecastList = ({ hourly = [], lang, unit, skyTheme }) => {
+  if (!hourly || hourly.length === 0) return null;
+
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-  const isRoast = personality === 'roast';
-  const nowHour = new Date().getHours();
-
-  // Auto-scroll to current hour on load
-  useEffect(() => {
-    if (isToday && currentHourRef.current && scrollContainerRef.current) {
-      setTimeout(() => {
-        currentHourRef.current?.scrollIntoView({
-          behavior: 'smooth',
-          inline: 'center',
-          block: 'nearest',
-        });
-      }, 300);
-    }
-  }, [isToday, hourlyData]);
-
-  if (!hourlyData || hourlyData.length === 0) return null;
 
   return (
-    <div className="w-full max-w-md mx-auto mt-6 px-1">
-      {/* Title */}
-      <div className="flex items-center gap-1.5 mb-3 px-1">
-        <Clock size={13} className={isRoast ? 'text-red-400' : 'opacity-60'} />
-        <h2 
-          className={`
-            text-xs font-black uppercase tracking-wider
-            ${isRoast ? 'text-red-400' : isDarkMode ? 'text-slate-400' : 'text-slate-500'}
-          `}
-        >
-          {t.hourly}
-        </h2>
-      </div>
+    <section className="w-full mt-2">
+      <h2 className="text-base font-medium mb-3">{t.hourlyForecast}</h2>
 
-      {/* Horizontal Scroll Row */}
       <div
-        ref={scrollContainerRef}
-        className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory scroll-smooth"
+        className="w-full rounded-3xl overflow-hidden backdrop-blur-sm transition-colors duration-500"
+        style={{
+          backgroundColor: skyTheme.cardBg,
+          border: `1px solid ${skyTheme.border}`,
+        }}
       >
-        {hourlyData.map((item, idx) => {
-          const HIcon = getWeatherIcon(item.code);
-          const isNow = isToday && item.hour === nowHour;
+        <div className="w-full overflow-x-auto scrollbar-none px-3.5 py-3.5 snap-x scroll-smooth">
+          <div className="flex items-stretch gap-2 min-w-max">
+            {hourly.map((item) => {
+              const temp = Math.round(convertTemp(item.temp, unit));
+              const label = item.isNow ? t.now : item.timeLabel;
+              const precipProb = Math.round(item.precipProb ?? 0);
 
-          // Time string
-          const displayTime = isNow 
-            ? (lang === 'ar' ? 'الآن' : 'Now')
-            : `${item.hour}:00`;
+              return (
+                <div
+                  key={item.time}
+                  className={`min-w-[60px] flex-shrink-0 snap-start flex flex-col items-center justify-between gap-2.5 py-2.5 px-1.5 rounded-2xl transition-colors ${
+                    item.isNow ? 'bg-white/10 ring-1 ring-white/15' : ''
+                  }`}
+                >
+                  <span
+                    dir="ltr"
+                    className="text-sm font-medium tabular-nums"
+                  >
+                    {temp}°
+                  </span>
 
-          return (
-            <div
-              key={idx}
-              ref={isNow ? currentHourRef : null}
-              className={`
-                snap-center flex-shrink-0 flex flex-col items-center justify-between py-3.5 px-3.5 rounded-3xl
-                transition-colors duration-200 min-w-[72px] border
-                ${isNow
-                  ? (isRoast
-                      ? 'bg-red-600 text-white border-red-400 shadow-lg shadow-red-600/40 ring-2 ring-red-400'
-                      : isDarkMode
-                        ? 'bg-slate-700 text-white border-slate-500 shadow-lg shadow-black/30 ring-2 ring-slate-400'
-                        : 'bg-slate-800 text-white border-slate-700 shadow-lg shadow-slate-900/30 ring-2 ring-slate-700'
-                    )
-                  : (isRoast
-                      ? 'bg-red-950/60 border-red-900/40 text-red-200 hover:bg-red-900/60'
-                      : isDarkMode
-                        ? 'bg-slate-900/80 border-slate-800/80 text-slate-200 hover:bg-slate-850'
-                        : 'bg-white/85 border-slate-200/80 text-slate-800 hover:bg-white shadow-sm'
-                    )
-                }
-              `}
-            >
-              {/* Hour / Label */}
-              <span className={`text-[11px] font-extrabold ${isNow ? 'text-white' : 'opacity-70'}`}>
-                {displayTime}
-              </span>
+                  <div className="flex flex-col items-center gap-1">
+                    <WeatherIcon
+                      code={item.code}
+                      isDay={item.isDay}
+                      size={30}
+                    />
+                    {precipProb >= 20 && (
+                      <span dir="ltr" className="text-[10px] font-medium text-sky-300 tabular-nums leading-none">
+                        {precipProb}%
+                      </span>
+                    )}
+                  </div>
 
-              {/* Weather Icon */}
-              <div className="my-2">
-                <HIcon size={22} className={isNow ? 'text-white' : isRoast ? 'text-red-400' : 'text-amber-400'} />
-              </div>
-
-              {/* Temp */}
-              <span className="text-base font-black tabular-nums">
-                {Math.round(convertTemp(item.temp, unit))}°
-              </span>
-
-              {/* Rain probability if > 0 */}
-              {item.precip > 0 ? (
-                <div className="flex items-center gap-0.5 mt-1">
-                  <Droplets size={10} className="text-blue-400" />
-                  <span className="text-[10px] font-bold text-blue-400">{Math.round(item.precip)}%</span>
+                  <span
+                    dir={item.isNow ? undefined : 'ltr'}
+                    className={`text-xs tabular-nums whitespace-nowrap ${
+                      item.isNow ? 'font-medium opacity-95' : 'opacity-75'
+                    }`}
+                  >
+                    {label}
+                  </span>
                 </div>
-              ) : (
-                <div className="h-3.5"></div>
-              )}
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
   );
-});
+};
