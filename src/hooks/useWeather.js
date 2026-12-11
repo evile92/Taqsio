@@ -4,7 +4,7 @@ import { extractHHMM } from '../utils/weatherHelpers';
 
 const buildWeatherState = (data) => {
   const dailyRaw = data.daily;
-  const daily = dailyRaw.time.map((time, i) => ({
+  const daily = dailyRaw.time.slice(0, 5).map((time, i) => ({
     time,
     code: dailyRaw.weather_code[i],
     tempMax: dailyRaw.temperature_2m_max[i],
@@ -93,7 +93,7 @@ export const useWeather = (lat, lon, lang = 'en') => {
         + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,uv_index,dew_point_2m'
         + '&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day'
         + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max'
-        + '&forecast_days=10&timezone=auto';
+        + '&forecast_days=5&timezone=auto';
 
       const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new Error('API Error');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mizaji-pwa-v6';
+const CACHE_NAME = 'taqsio-pwa-v1';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -48,8 +48,8 @@ self.addEventListener('fetch', (event) => {
   // Skip non-GET requests
   if (event.request.method !== 'GET') return;
 
-  // Open-Meteo & Aladhan API -> Network first with cache fallback
-  if (url.hostname.includes('open-meteo.com') || url.hostname.includes('aladhan.com')) {
+  // Open-Meteo API -> Network first with cache fallback
+  if (url.hostname.includes('open-meteo.com')) {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
