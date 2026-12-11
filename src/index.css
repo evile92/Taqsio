@@ -54,34 +54,38 @@
 
 @keyframes rain-fall {
   0% {
-    transform: translateY(-16px);
+    transform: translate3d(0, -5vh, 0) rotate(10deg);
     opacity: 0;
   }
-  20% {
-    opacity: 0.55;
+  10% {
+    opacity: 0.52;
   }
-  80% {
-    opacity: 0.55;
+  88% {
+    opacity: 0.52;
   }
   100% {
-    transform: translateY(150px);
+    transform: translate3d(-48px, 105vh, 0) rotate(10deg);
     opacity: 0;
   }
 }
 
 @keyframes snow-fall {
   0% {
-    transform: translate3d(0, -12px, 0);
+    transform: translate3d(0, -4vh, 0);
     opacity: 0;
   }
-  20% {
+  10% {
     opacity: 0.85;
   }
-  80% {
+  50% {
+    transform: translate3d(18px, 52vh, 0);
+    opacity: 0.85;
+  }
+  90% {
     opacity: 0.85;
   }
   100% {
-    transform: translate3d(10px, 150px, 0);
+    transform: translate3d(-10px, 105vh, 0);
     opacity: 0;
   }
 }
@@ -95,11 +99,11 @@
 }
 
 .animate-rain-fall {
-  animation: rain-fall 1.15s linear infinite;
+  animation: rain-fall 1.7s linear infinite;
 }
 
 .animate-snow-fall {
-  animation: snow-fall 3.8s linear infinite;
+  animation: snow-fall 6.8s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
