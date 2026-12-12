@@ -8,6 +8,28 @@
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#072a42" id="theme-color-meta" />
+    <script>
+      (function () {
+        var color = null;
+        try {
+          var raw = localStorage.getItem('taqsio_last_sky');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            var age = Date.now() - Number(parsed && parsed.ts);
+            if (parsed && typeof parsed.themeColor === 'string' && age >= 0 && age < 1800000) {
+              color = parsed.themeColor;
+            }
+          }
+        } catch (e) {}
+        if (!color) {
+          var h = new Date().getHours();
+          color = h >= 6 && h < 19 ? '#1b74d8' : '#062033';
+        }
+        var meta = document.getElementById('theme-color-meta');
+        if (meta) meta.setAttribute('content', color);
+        document.documentElement.style.backgroundColor = color;
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

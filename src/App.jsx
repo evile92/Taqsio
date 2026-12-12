@@ -14,6 +14,32 @@ import { DailyForecastGrid } from './components/weather/DailyForecastGrid';
 import { WeatherMetricsGrid } from './components/weather/WeatherMetricsGrid';
 import { HourlyDetailsCard } from './components/weather/HourlyDetailsCard';
 
+const LAST_SKY_KEY = 'taqsio_last_sky';
+const LAST_SKY_MAX_AGE_MS = 30 * 60 * 1000;
+const VALID_WEATHER_TYPES = ['clear', 'partly-cloudy', 'cloudy', 'fog', 'rain', 'snow', 'storm'];
+
+const getInitialSkyState = () => {
+  try {
+    const raw = localStorage.getItem(LAST_SKY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const age = Date.now() - Number(parsed?.ts);
+      if (
+        VALID_WEATHER_TYPES.includes(parsed?.weatherType) &&
+        typeof parsed?.isDay === 'boolean' &&
+        age >= 0 &&
+        age < LAST_SKY_MAX_AGE_MS
+      ) {
+        return { weatherType: parsed.weatherType, isDay: parsed.isDay };
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  const hour = new Date().getHours();
+  return { weatherType: 'clear', isDay: hour >= 6 && hour < 19 };
+};
+
 const App = () => {
   const [lang, setLang] = useState(() => {
     return localStorage.getItem('mizaji_lang') === 'en' ? 'en' : 'ar';
@@ -47,11 +73,12 @@ const App = () => {
     lang
   );
 
+  const initialSky = useMemo(getInitialSkyState, []);
   const current = weatherData?.current || null;
   const weatherType = useMemo(() => {
-    return current ? getWeatherType(current.code) : 'clear';
-  }, [current]);
-  const isDay = current ? current.isDay : false;
+    return current ? getWeatherType(current.code) : initialSky.weatherType;
+  }, [current, initialSky.weatherType]);
+  const isDay = current ? current.isDay : initialSky.isDay;
   const skyTheme = useMemo(() => getSkyTheme(weatherType, isDay), [weatherType, isDay]);
 
   const isRtl = lang === 'ar';
@@ -74,7 +101,25 @@ const App = () => {
     if (metaTheme) {
       metaTheme.setAttribute('content', skyTheme.themeColor);
     }
+    document.documentElement.style.backgroundColor = skyTheme.themeColor;
   }, [skyTheme.themeColor]);
+
+  useEffect(() => {
+    if (!current) return;
+    try {
+      localStorage.setItem(
+        LAST_SKY_KEY,
+        JSON.stringify({
+          weatherType,
+          isDay,
+          themeColor: skyTheme.themeColor,
+          ts: Date.now(),
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [current, weatherType, isDay, skyTheme.themeColor]);
 
   const handleOpenSearch = useCallback(() => setShowSearchModal(true), []);
   const handleCloseSearch = useCallback(() => setShowSearchModal(false), []);
