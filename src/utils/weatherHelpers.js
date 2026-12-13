@@ -190,6 +190,20 @@ export const getUVLevel = (uvIndex, lang = 'en') => {
   return { label: t.extreme, color: '#d8b4fe' };
 };
 
+export const getAirQualityLevel = (aqi, lang = 'en') => {
+  const t = TRANSLATIONS[lang]?.aqiLevels || TRANSLATIONS.en.aqiLevels;
+  if (aqi === null || aqi === undefined || Number.isNaN(Number(aqi))) {
+    return { label: '-', color: '#94a3b8' };
+  }
+  const val = Number(aqi);
+  if (val <= 50) return { label: t.good, color: '#4ade80' };
+  if (val <= 100) return { label: t.moderate, color: '#facc15' };
+  if (val <= 150) return { label: t.sensitive, color: '#fb923c' };
+  if (val <= 200) return { label: t.unhealthy, color: '#f87171' };
+  if (val <= 300) return { label: t.veryUnhealthy, color: '#c084fc' };
+  return { label: t.hazardous, color: '#fb7185' };
+};
+
 export const formatDayRow = (isoDate, index, lang = 'en') => {
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
   if (index === 0) return t.today;

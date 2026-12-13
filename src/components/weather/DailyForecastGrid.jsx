@@ -30,12 +30,14 @@ export const DailyForecastGrid = ({ daily = [], currentIsDay = true, lang, unit,
             >
               <span className="text-sm font-medium flex-1 truncate">{dayLabel}</span>
 
-              <div className="w-20 flex items-center justify-center gap-1.5 flex-shrink-0">
-                <WeatherIcon
-                  code={day.code}
-                  isDay={index === 0 ? currentIsDay : true}
-                  size={24}
-                />
+              <div className="w-[68px] flex items-center justify-start gap-1.5 flex-shrink-0">
+                <div className="w-6 flex items-center justify-center flex-shrink-0">
+                  <WeatherIcon
+                    code={day.code}
+                    isDay={index === 0 ? currentIsDay : true}
+                    size={24}
+                  />
+                </div>
                 {showPrecip && (
                   <span dir="ltr" className="text-[11px] font-medium text-sky-300 tabular-nums">
                     {Math.round(day.precipProb)}%

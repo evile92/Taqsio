@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { TRANSLATIONS } from '../constants/translations';
 import { extractHHMM } from '../utils/weatherHelpers';
 
-const buildWeatherState = (data) => {
+const buildWeatherState = (data, aqData = null) => {
   const dailyRaw = data.daily;
   const daily = dailyRaw.time.slice(0, 5).map((time, i) => ({
     time,
@@ -43,6 +43,30 @@ const buildWeatherState = (data) => {
     });
   }
 
+  const aqCurrent = aqData?.current;
+  const hasValidAqi =
+    aqCurrent &&
+    aqCurrent.us_aqi !== null &&
+    aqCurrent.us_aqi !== undefined &&
+    !Number.isNaN(Number(aqCurrent.us_aqi));
+  const airQuality = hasValidAqi
+    ? {
+        aqi: Math.round(Number(aqCurrent.us_aqi)),
+        pm25:
+          aqCurrent.pm2_5 !== null &&
+          aqCurrent.pm2_5 !== undefined &&
+          !Number.isNaN(Number(aqCurrent.pm2_5))
+            ? Number(aqCurrent.pm2_5)
+            : null,
+        pm10:
+          aqCurrent.pm10 !== null &&
+          aqCurrent.pm10 !== undefined &&
+          !Number.isNaN(Number(aqCurrent.pm10))
+            ? Number(aqCurrent.pm10)
+            : null,
+      }
+    : null;
+
   const today = daily[0];
   return {
     current: {
@@ -63,6 +87,7 @@ const buildWeatherState = (data) => {
       sunset: today?.sunset ?? '--:--',
       todayPrecipSum: today?.precipSum ?? 0,
       todayPrecipProb: today?.precipProb ?? 0,
+      airQuality,
     },
     hourly,
     daily,
@@ -95,13 +120,25 @@ export const useWeather = (lat, lon, lang = 'en') => {
         + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max'
         + '&forecast_days=5&timezone=auto';
 
-      const res = await fetch(url, { signal: controller.signal });
+      const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}`
+        + '&current=us_aqi,pm2_5,pm10'
+        + '&timezone=auto';
+
+      const fetchAq = fetch(aqUrl, { signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => (json && !json.error ? json : null))
+        .catch(() => null);
+
+      const [res, aqData] = await Promise.all([
+        fetch(url, { signal: controller.signal }),
+        fetchAq,
+      ]);
       if (!res.ok) throw new Error('API Error');
 
       const data = await res.json();
       if (data.error) throw new Error(data.reason || 'API Error');
 
-      setWeatherData(buildWeatherState(data));
+      setWeatherData(buildWeatherState(data, aqData));
     } catch (err) {
       if (err.name === 'AbortError') return;
       console.error('Weather fetch error:', err);

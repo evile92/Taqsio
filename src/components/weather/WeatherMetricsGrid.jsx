@@ -5,6 +5,7 @@ import {
   convertWindSpeed,
   degreesToCompass,
   extractHHMM,
+  getAirQualityLevel,
   getUVLevel,
   getWindStrengthLabel,
   hhmmToMinutes,
@@ -128,6 +129,13 @@ export const WeatherMetricsGrid = ({ current, lang, unit, skyTheme }) => {
     backgroundColor: skyTheme.cardBg,
     border: `1px solid ${skyTheme.border}`,
   };
+
+  // Air Quality
+  const airQuality = current.airQuality;
+  const aqiLevel = airQuality ? getAirQualityLevel(airQuality.aqi, lang) : null;
+  const aqiMarkerLeft = airQuality
+    ? Math.min(98, Math.max(2, (airQuality.aqi / 300) * 100))
+    : 2;
 
   return (
     <section className="w-full mt-6">
@@ -384,6 +392,66 @@ export const WeatherMetricsGrid = ({ current, lang, unit, skyTheme }) => {
           </div>
         </div>
       </div>
+
+      {/* Air Quality Card */}
+      {airQuality && aqiLevel && (
+        <div
+          className="w-full rounded-3xl p-4 mt-3 transition-colors duration-500"
+          style={cardStyle}
+        >
+          <p className="text-xs font-medium opacity-80 mb-3">{t.airQuality}</p>
+
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex items-baseline gap-2.5 min-w-0">
+              <span dir="ltr" className="text-2xl font-normal tabular-nums">
+                {airQuality.aqi}
+              </span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: aqiLevel.color }}
+                />
+                <span className="text-xs opacity-85">{aqiLevel.label}</span>
+              </div>
+            </div>
+
+            {(airQuality.pm25 !== null || airQuality.pm10 !== null) && (
+              <div dir="ltr" className="flex items-center gap-2 flex-shrink-0">
+                {airQuality.pm25 !== null && (
+                  <div className="px-2.5 py-1 rounded-xl bg-white/10 text-[11px] tabular-nums">
+                    <span className="opacity-70 me-1">PM2.5</span>
+                    <span className="font-medium">{Number(airQuality.pm25.toFixed(1))}</span>
+                    <span className="opacity-60 ms-0.5 text-[10px]">µg/m³</span>
+                  </div>
+                )}
+                {airQuality.pm10 !== null && (
+                  <div className="px-2.5 py-1 rounded-xl bg-white/10 text-[11px] tabular-nums">
+                    <span className="opacity-70 me-1">PM10</span>
+                    <span className="font-medium">{Number(airQuality.pm10.toFixed(1))}</span>
+                    <span className="opacity-60 ms-0.5 text-[10px]">µg/m³</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-3.5">
+            <div
+              dir="ltr"
+              className="h-2 w-full rounded-full relative"
+              style={{
+                background:
+                  'linear-gradient(90deg, #4ade80 0%, #facc15 20%, #fb923c 42%, #f87171 64%, #c084fc 84%, #e11d48 100%)',
+              }}
+            >
+              <span
+                className="w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-900/50 shadow-sm absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-500"
+                style={{ left: `${aqiMarkerLeft}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
