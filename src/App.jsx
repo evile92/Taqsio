@@ -51,6 +51,7 @@ const App = () => {
 
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [moonDate, setMoonDate] = useState(() => new Date());
 
   const {
     location,
@@ -121,6 +122,13 @@ const App = () => {
     }
   }, [current, weatherType, isDay, skyTheme.themeColor]);
 
+  useEffect(() => {
+    const timerId = setInterval(() => {
+      setMoonDate(new Date());
+    }, 30 * 60 * 1000);
+    return () => clearInterval(timerId);
+  }, []);
+
   const handleOpenSearch = useCallback(() => setShowSearchModal(true), []);
   const handleCloseSearch = useCallback(() => setShowSearchModal(false), []);
   const handleOpenSettings = useCallback(() => setShowSettingsModal(true), []);
@@ -136,7 +144,12 @@ const App = () => {
       }}
     >
       {/* Dynamic Day/Night & Weather Sky Scene */}
-      <WeatherScene weatherType={weatherType} isDay={isDay} />
+      <WeatherScene
+        weatherType={weatherType}
+        isDay={isDay}
+        latitude={location.lat}
+        date={moonDate}
+      />
 
       {/* Minimal Top Search Pill + Settings Trigger */}
       <Header
@@ -178,13 +191,21 @@ const App = () => {
           </div>
         ) : weatherData ? (
           <>
-            <HeroWeather current={weatherData.current} lang={lang} unit={unit} />
+            <HeroWeather
+              current={weatherData.current}
+              lang={lang}
+              unit={unit}
+              latitude={location.lat}
+              date={moonDate}
+            />
 
             <HourlyForecastList
               hourly={weatherData.hourly}
               lang={lang}
               unit={unit}
               skyTheme={skyTheme}
+              latitude={location.lat}
+              date={moonDate}
             />
 
             <DailyForecastGrid
@@ -193,6 +214,8 @@ const App = () => {
               lang={lang}
               unit={unit}
               skyTheme={skyTheme}
+              latitude={location.lat}
+              date={moonDate}
             />
 
             <WeatherMetricsGrid

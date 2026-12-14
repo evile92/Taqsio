@@ -3,7 +3,15 @@ import { TRANSLATIONS } from '../../constants/translations';
 import { convertTemp, formatDayRow } from '../../utils/weatherHelpers';
 import { WeatherIcon } from './WeatherIcon';
 
-export const DailyForecastGrid = ({ daily = [], currentIsDay = true, lang, unit, skyTheme }) => {
+export const DailyForecastGrid = ({
+  daily = [],
+  currentIsDay = true,
+  lang,
+  unit,
+  skyTheme,
+  latitude,
+  date,
+}) => {
   if (!daily || daily.length === 0) return null;
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
@@ -36,6 +44,8 @@ export const DailyForecastGrid = ({ daily = [], currentIsDay = true, lang, unit,
                     code={day.code}
                     isDay={index === 0 ? currentIsDay : true}
                     size={24}
+                    latitude={latitude}
+                    date={date}
                   />
                 </div>
                 {showPrecip && (

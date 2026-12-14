@@ -1,5 +1,7 @@
 import React, { useId } from 'react';
 import { getWeatherType } from '../../utils/weatherHelpers';
+import { getMoonPhase } from '../../utils/moonPhase';
+import { MoonDisc } from './MoonDisc';
 
 const CLOUD_MAIN_PATH =
   'M11.5 35 C7.6 35 5 32 5 28.4 C5 25.1 7.2 22.5 10.4 22.0 C11.8 16.5 16.6 12.8 22.4 12.8 C28.0 12.8 32.6 16.4 34.0 21.6 C37.9 22.1 40.8 25.3 40.8 29.0 C40.8 32.4 38.0 35 34.4 35 Z';
@@ -19,16 +21,23 @@ const SnowCrystal = ({ cx, cy, r = 2.8 }) => {
   );
 };
 
-export const WeatherIcon = ({ code, isDay = true, size = 32, className = '' }) => {
+export const WeatherIcon = ({
+  code,
+  isDay = true,
+  size = 32,
+  className = '',
+  latitude = 24,
+  date,
+}) => {
   const uid = useId().replace(/:/g, '');
   const type = getWeatherType(code);
   const isDrizzle = [51, 53, 55, 56, 57].includes(code);
+  const moon = !isDay ? getMoonPhase(date, latitude) : null;
 
   const sunOrbId = `sun-orb-${uid}`;
   const sunHaloId = `sun-halo-${uid}`;
   const moonGradId = `moon-grad-${uid}`;
   const moonHaloId = `moon-halo-${uid}`;
-  const moonMaskId = `moon-mask-${uid}`;
   const cloudMainId = `cloud-main-${uid}`;
   const cloudPuffId = `cloud-puff-${uid}`;
   const cloudBackId = `cloud-back-${uid}`;
@@ -43,32 +52,32 @@ export const WeatherIcon = ({ code, isDay = true, size = 32, className = '' }) =
     </g>
   );
 
-  const renderMoon = (cx, cy, r, showStars = false) => (
-    <g>
-      <circle cx={cx} cy={cy} r={r * 1.5} fill={`url(#${moonHaloId})`} />
-      <mask id={moonMaskId}>
-        <rect x="0" y="0" width="48" height="48" fill="black" />
-        <circle cx={cx} cy={cy} r={r} fill="white" />
-        <circle cx={cx + r * 0.54} cy={cy - r * 0.34} r={r * 0.82} fill="black" />
-      </mask>
-      <circle
-        cx={cx}
-        cy={cy}
-        r={r}
-        fill={`url(#${moonGradId})`}
-        mask={`url(#${moonMaskId})`}
-      />
-      {showStars && (
-        <g fill="#f0f9ff">
-          <path
-            d="M35.5 11.5 L36.3 13.7 L38.5 14.5 L36.3 15.3 L35.5 17.5 L34.7 15.3 L32.5 14.5 L34.7 13.7 Z"
-            opacity="0.92"
-          />
-          <circle cx="38.5" cy="24" r="1.2" opacity="0.7" />
-        </g>
-      )}
-    </g>
-  );
+  const renderMoon = (cx, cy, r, showStars = false) => {
+    const haloOpacity = Number((0.45 + (moon?.illumination ?? 0.5) * 0.55).toFixed(2));
+    return (
+      <g>
+        <circle cx={cx} cy={cy} r={r * 1.5} fill={`url(#${moonHaloId})`} opacity={haloOpacity} />
+        <MoonDisc
+          cx={cx}
+          cy={cy}
+          r={r}
+          date={date}
+          latitude={latitude}
+          gradId={moonGradId}
+          showCraters={r >= 10}
+        />
+        {showStars && (
+          <g fill="#f0f9ff">
+            <path
+              d="M35.5 11.5 L36.3 13.7 L38.5 14.5 L36.3 15.3 L35.5 17.5 L34.7 15.3 L32.5 14.5 L34.7 13.7 Z"
+              opacity="0.92"
+            />
+            <circle cx="38.5" cy="24" r="1.2" opacity="0.7" />
+          </g>
+        )}
+      </g>
+    );
+  };
 
   const renderVolumetricCloud = (transform = '', storm = false) => (
     <g transform={transform}>

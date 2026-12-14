@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { getMoonPhase } from '../../utils/moonPhase';
+import { MoonDisc } from './MoonDisc';
 
 const STARS = [
   { top: '3%', left: '7%', size: 1.5, delay: '0.2s', duration: '3.4s', opacity: 0.75 },
@@ -105,8 +107,12 @@ const SNOW_FLAKES = [
 const SOFT_CLOUD_PATH =
   'M34 62 C18 62 6 52 6 39 C6 28 14 19 25 17 C30 7 43 1 58 2 C72 2 84 10 89 22 C102 22 112 31 112 43 C112 54 102 62 88 62 Z';
 
-export const WeatherScene = ({ weatherType = 'clear', isDay = true }) => {
+export const WeatherScene = ({ weatherType = 'clear', isDay = true, latitude = 24, date }) => {
   const isNight = !isDay;
+  const moon = useMemo(() => getMoonPhase(date, latitude), [date, latitude]);
+  const haloInnerAlpha = (0.10 + moon.illumination * 0.18).toFixed(2);
+  const haloMidAlpha = (0.03 + moon.illumination * 0.07).toFixed(2);
+  const moonOpacity = Number((0.40 + moon.illumination * 0.24).toFixed(2));
   const showStars = isNight && ['clear', 'partly-cloudy'].includes(weatherType);
   const showFaintStars = isNight && ['cloudy', 'fog'].includes(weatherType);
   const showMoon = isNight && ['clear', 'partly-cloudy'].includes(weatherType);
@@ -228,29 +234,31 @@ export const WeatherScene = ({ weatherType = 'clear', isDay = true }) => {
             <div
               className="absolute w-56 h-56 rounded-full"
               style={{
-                background:
-                  'radial-gradient(circle, rgba(147,197,253,0.20) 0%, rgba(96,165,250,0.06) 52%, rgba(96,165,250,0) 76%)',
+                background: `radial-gradient(circle, rgba(147,197,253,${haloInnerAlpha}) 0%, rgba(96,165,250,${haloMidAlpha}) 52%, rgba(96,165,250,0) 76%)`,
               }}
             />
-            <svg width="92" height="92" viewBox="0 0 48 48" fill="none" className="relative opacity-45">
+            <svg
+              width="92"
+              height="92"
+              viewBox="0 0 48 48"
+              fill="none"
+              className="relative"
+              style={{ opacity: moonOpacity }}
+            >
               <defs>
-                <mask id="scene-moon-mask">
-                  <rect x="0" y="0" width="48" height="48" fill="black" />
-                  <circle cx="23" cy="24" r="15" fill="white" />
-                  <circle cx="31" cy="18.5" r="12.2" fill="black" />
-                </mask>
                 <linearGradient id="scene-moon-grad" x1="15%" y1="15%" x2="85%" y2="90%">
                   <stop offset="0%" stopColor="#ffffff" />
                   <stop offset="45%" stopColor="#dbeafe" />
                   <stop offset="100%" stopColor="#60a5fa" />
                 </linearGradient>
               </defs>
-              <circle
-                cx="23"
-                cy="24"
-                r="15"
-                fill="url(#scene-moon-grad)"
-                mask="url(#scene-moon-mask)"
+              <MoonDisc
+                cx={24}
+                cy={24}
+                r={15}
+                date={date}
+                latitude={latitude}
+                gradId="scene-moon-grad"
               />
             </svg>
           </div>

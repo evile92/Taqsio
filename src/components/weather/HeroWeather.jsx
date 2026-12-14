@@ -3,7 +3,7 @@ import { TRANSLATIONS } from '../../constants/translations';
 import { convertTemp, getWeatherLabel } from '../../utils/weatherHelpers';
 import { WeatherIcon } from './WeatherIcon';
 
-export const HeroWeather = ({ current, lang, unit }) => {
+export const HeroWeather = ({ current, lang, unit, latitude, date }) => {
   if (!current) return null;
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
@@ -25,7 +25,13 @@ export const HeroWeather = ({ current, lang, unit }) => {
           >
             {temp}°
           </span>
-          <WeatherIcon code={current.code} isDay={current.isDay} size={56} />
+          <WeatherIcon
+            code={current.code}
+            isDay={current.isDay}
+            size={56}
+            latitude={latitude}
+            date={date}
+          />
         </div>
 
         <div className="text-end">

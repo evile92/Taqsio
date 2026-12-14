@@ -3,7 +3,7 @@ import { TRANSLATIONS } from '../../constants/translations';
 import { convertTemp } from '../../utils/weatherHelpers';
 import { WeatherIcon } from './WeatherIcon';
 
-export const HourlyForecastList = ({ hourly = [], lang, unit, skyTheme }) => {
+export const HourlyForecastList = ({ hourly = [], lang, unit, skyTheme, latitude, date }) => {
   const scrollRef = useRef(null);
   const dragStateRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -96,6 +96,8 @@ export const HourlyForecastList = ({ hourly = [], lang, unit, skyTheme }) => {
                       code={item.code}
                       isDay={item.isDay}
                       size={30}
+                      latitude={latitude}
+                      date={date}
                     />
                     {precipProb >= 20 && (
                       <span dir="ltr" className="text-[10px] font-medium text-sky-300 tabular-nums leading-none">
